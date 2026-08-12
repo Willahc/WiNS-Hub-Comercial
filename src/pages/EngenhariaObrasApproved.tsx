@@ -1,13 +1,11 @@
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
-  HardHat, Building2, Target, MapPin, DollarSign, Search, RotateCcw,
-  Menu, ChevronRight, SlidersHorizontal, ChevronDown, ChevronUp,
-  Download, ArrowLeft, ArrowUpRight, CheckCircle2, Eye, ExternalLink, X,
-  ArrowUpDown, Filter, ShieldCheck, Sparkles, AlertCircle
+  HardHat, Search, Menu, SlidersHorizontal, ChevronDown, ChevronUp,
+  ArrowLeft, ExternalLink, X, ArrowUpDown, AlertCircle
 } from 'lucide-react';
 import { engineeringService } from '../services/engineering';
-import type { EngineeringWork, EngineeringFilters } from '../types/engineering';
+import type { EngineeringWork } from '../types/engineering';
 import { DesktopSidebar, MobileSidebarContent } from '../components/AppSidebar';
 import { BrazilUfSelect } from '../components/territorial/BrazilUfSelect';
 
@@ -36,6 +34,16 @@ function fmtCnpj(cnpj?: string): string {
   const c = cnpj.replace(/\D/g, '');
   if (c.length !== 14) return cnpj;
   return `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12, 14)}`;
+}
+
+function formatCurrencyFilter(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  if (!digits) return '';
+  return `R$ ${new Intl.NumberFormat('pt-BR').format(Number(digits))}`;
+}
+
+function parseCurrencyFilter(value: string): string {
+  return value.replace(/\D/g, '');
 }
 
 export default function EngenhariaObrasApproved() {
@@ -67,7 +75,10 @@ export default function EngenhariaObrasApproved() {
   const valMax = searchParams.get('max') || '';
   const hasDecisor = searchParams.get('hasDecisor') === 'true';
   const hasSupplier = searchParams.get('hasSupplier') === 'true';
-  const hasOpportunity = searchParams.get('hasOpportunity') === 'true';
+  const hasOpportunityValue = searchParams.get('hasOpportunity') || '';
+  const hasOpportunity = hasOpportunityValue ? hasOpportunityValue === 'true' : undefined;
+  const capexHomologadoValue = searchParams.get('capex_homologado') || '';
+  const capexHomologado = capexHomologadoValue ? capexHomologadoValue === 'true' : undefined;
   const hasInputs = searchParams.get('hasInputs') === 'true';
   const sort = searchParams.get('sort') || 'updated_desc';
 
@@ -124,7 +135,8 @@ export default function EngenhariaObrasApproved() {
       investmentMax: valMax ? Number(valMax) : undefined,
       hasDecisionMaker: hasDecisor || undefined,
       hasSupplier: hasSupplier || undefined,
-      hasOpportunity: hasOpportunity || undefined,
+      hasOpportunity,
+      capexHomologado,
       hasInputs: hasInputs || undefined,
       sort: sort || undefined,
     })
@@ -143,7 +155,7 @@ export default function EngenhariaObrasApproved() {
       });
 
     return () => controller.abort();
-  }, [page, perPage, busca, uf, fase, status, municipio, setor, prioridade, capexClass, empresa, fonte, valMin, valMax, hasDecisor, hasSupplier, hasOpportunity, hasInputs, sort]);
+  }, [page, perPage, busca, uf, fase, status, municipio, setor, prioridade, capexClass, empresa, fonte, valMin, valMax, hasDecisor, hasSupplier, hasOpportunity, capexHomologado, hasInputs, sort]);
 
   const handleClearFilters = () => {
     setSearchInput('');
@@ -168,12 +180,26 @@ export default function EngenhariaObrasApproved() {
   if (capexClass) activeChips.push({ key: 'capexClass', label: `CAPEX: ${capexClass}`, onRemove: () => updateParams({ capexClass: undefined, page: 1 }) });
   if (empresa) activeChips.push({ key: 'company', label: `Empresa: ${empresa}`, onRemove: () => { setEmpresaInput(''); updateParams({ company: undefined, page: 1 }); } });
   if (fonte) activeChips.push({ key: 'source', label: `Fonte: ${fonte}`, onRemove: () => updateParams({ source: undefined, page: 1 }) });
-  if (valMin) activeChips.push({ key: 'min', label: `Min: R$ ${valMin}`, onRemove: () => updateParams({ min: undefined, page: 1 }) });
-  if (valMax) activeChips.push({ key: 'max', label: `Max: R$ ${valMax}`, onRemove: () => updateParams({ max: undefined, page: 1 }) });
+  if (valMin) activeChips.push({ key: 'min', label: `Valor ≥ ${formatCurrencyFilter(valMin)}`, onRemove: () => updateParams({ min: undefined, page: 1 }) });
+  if (valMax) activeChips.push({ key: 'max', label: `Valor ≤ ${formatCurrencyFilter(valMax)}`, onRemove: () => updateParams({ max: undefined, page: 1 }) });
   if (hasDecisor) activeChips.push({ key: 'hasDecisor', label: 'Possui Decisor', onRemove: () => updateParams({ hasDecisor: undefined, page: 1 }) });
   if (hasSupplier) activeChips.push({ key: 'hasSupplier', label: 'Possui Prestador', onRemove: () => updateParams({ hasSupplier: undefined, page: 1 }) });
-  if (hasOpportunity) activeChips.push({ key: 'hasOpportunity', label: 'Possui Oportunidade', onRemove: () => updateParams({ hasOpportunity: undefined, page: 1 }) });
+  if (hasOpportunityValue) activeChips.push({ key: 'hasOpportunity', label: hasOpportunity ? 'Com oportunidade' : 'Sem oportunidade', onRemove: () => updateParams({ hasOpportunity: undefined, page: 1 }) });
+  if (capexHomologadoValue) activeChips.push({ key: 'capex_homologado', label: capexHomologado ? 'CAPEX homologado' : 'CAPEX não homologado', onRemove: () => updateParams({ capex_homologado: undefined, page: 1 }) });
   if (hasInputs) activeChips.push({ key: 'hasInputs', label: 'Possui Insumos', onRemove: () => updateParams({ hasInputs: undefined, page: 1 }) });
+
+  const advancedActiveCount = [
+    municipio,
+    empresa,
+    valMin,
+    valMax,
+    hasDecisor,
+    hasSupplier,
+    hasInputs,
+    hasOpportunityValue,
+    capexClass,
+    capexHomologadoValue,
+  ].filter(Boolean).length;
 
   return (
     <div data-ui-version="obras-catalog-v2" style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-base, #090D16)', position: 'relative', overflow: 'hidden' }}>
@@ -223,7 +249,7 @@ export default function EngenhariaObrasApproved() {
               Catálogo Geral de Obras
             </h1>
             <p style={{ fontSize: 11, color: 'var(--text-tertiary, #64748B)', margin: 0, marginTop: 1 }}>
-              Exibindo {startItem.toLocaleString('pt-BR')}–{endItem.toLocaleString('pt-BR')} de {totalCount.toLocaleString('pt-BR')} obras visíveis catalogadas
+              Inteligência comercial para obras e projetos de infraestrutura
             </p>
           </div>
 
@@ -235,41 +261,42 @@ export default function EngenhariaObrasApproved() {
         {/* Content Container */}
         <div style={{ padding: isMobile ? 12 : 24, flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
           
-          {/* Main Filters Bar */}
-          <div style={{
-            background: 'var(--bg-surface, #0F172A)', border: '1px solid var(--border-default, #1E293B)',
-            borderRadius: 8, padding: 14, display: 'flex', flexDirection: 'column', gap: 12
-          }}>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              {/* Search Bar */}
-              <div style={{ position: 'relative', flex: 1, minWidth: 260 }}>
-                <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-tertiary)' }} />
+          {/* Filtros — hierarquia comercial: essenciais, refinamento e estado ativo */}
+          <section className="works-filter-shell" aria-label="Filtros do catálogo de obras">
+            <div className="works-filter-primary">
+              <div className="works-filter-search">
+                <Search size={16} aria-hidden="true" />
                 <input
                   value={searchInput}
                   onChange={e => setSearchInput(e.target.value)}
-                  placeholder="Buscar por obra, empresa, CNPJ, município, edital..."
-                  style={{
-                    width: '100%', height: 34, paddingLeft: 32, fontSize: 11,
-                    background: 'var(--bg-base, #090D16)', border: '1px solid var(--border-subtle, #334155)',
-                    borderRadius: 6, color: 'var(--text-primary, #F8FAFC)'
-                  }}
+                  placeholder="Buscar obra, empresa, CNPJ, município, edital..."
+                  aria-label="Buscar no catálogo de obras"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    className="works-filter-clear-search"
+                    aria-label="Limpar busca"
+                    onClick={() => {
+                      setSearchInput('');
+                      updateParams({ search: undefined, page: 1 });
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className="works-filter-control works-filter-uf">
+                <BrazilUfSelect
+                  value={uf}
+                  onChange={(val) => updateParams({ uf: val || undefined, page: 1 })}
+                  showAllLabel="UF"
                 />
               </div>
 
-              {/* UF */}
-              <BrazilUfSelect
-                value={uf}
-                onChange={(val) => updateParams({ uf: val || undefined, page: 1 })}
-                showAllLabel="Todas as UFs"
-              />
-
-              {/* Fase */}
-              <select
-                value={fase}
-                onChange={e => updateParams({ phase: e.target.value || undefined, page: 1 })}
-                style={{ height: 34, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-              >
-                <option value="">Todas as Fases</option>
+              <select className="works-filter-control" value={fase} onChange={e => updateParams({ phase: e.target.value || undefined, page: 1 })} aria-label="Filtrar por fase">
+                <option value="">Fase</option>
                 <option value="Projeto">Projeto</option>
                 <option value="Licenciamento">Licenciamento</option>
                 <option value="Mobilização">Mobilização</option>
@@ -277,141 +304,125 @@ export default function EngenhariaObrasApproved() {
                 <option value="Entrega">Entrega</option>
               </select>
 
-              {/* Prioridade Comercial */}
-              <select
-                value={prioridade}
-                onChange={e => updateParams({ priority: e.target.value || undefined, page: 1 })}
-                style={{ height: 34, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-              >
-                <option value="">Todas Prioridades</option>
+              <select className="works-filter-control" value={prioridade} onChange={e => updateParams({ priority: e.target.value || undefined, page: 1 })} aria-label="Filtrar por prioridade comercial">
+                <option value="">Prioridade</option>
                 <option value="Ouro">🥇 Ouro (Alta)</option>
                 <option value="Prata">🥈 Prata (Média)</option>
                 <option value="Bronze">🥉 Bronze (Demais)</option>
               </select>
 
-              {/* Classificação CAPEX */}
-              <select
-                value={capexClass}
-                onChange={e => updateParams({ capexClass: e.target.value || undefined, page: 1 })}
-                style={{ height: 34, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-              >
-                <option value="">Todo Tipo CAPEX</option>
-                <option value="HOMOLOGADO">HOMOLOGADO</option>
-                <option value="PUBLICADO">PUBLICADO</option>
-                <option value="ESTIMADO_FONTE">ESTIMADO_FONTE</option>
-                <option value="ESTIMADO_REGRA">ESTIMADO_REGRA</option>
-                <option value="ESTIMADO_MODELO">ESTIMADO_MODELO</option>
-                <option value="INDISPONIVEL">INDISPONIVEL</option>
+              <select className="works-filter-control works-filter-sort" value={sort} onChange={e => updateParams({ sort: e.target.value, page: 1 })} aria-label="Ordenar obras">
+                <option value="updated_desc">Mais recentes</option>
+                <option value="investment_desc">Maior CAPEX</option>
+                <option value="investment_asc">Menor CAPEX</option>
+                <option value="priority_desc">Prioridade comercial</option>
+                <option value="name_asc">Ordem alfabética (A–Z)</option>
               </select>
 
-              {/* Ordenação */}
-              <select
-                value={sort}
-                onChange={e => updateParams({ sort: e.target.value, page: 1 })}
-                style={{ height: 34, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid #3B82F6', color: '#3B82F6', fontWeight: 600, borderRadius: 6 }}
+              <button
+                type="button"
+                className={`works-filter-more ${filterDrawerOpen ? 'is-open' : ''}`}
+                onClick={() => setFilterDrawerOpen(open => !open)}
+                aria-expanded={filterDrawerOpen}
+                aria-controls="works-advanced-filters"
               >
-                <option value="updated_desc">Ordenar: Mais Recentes</option>
-                <option value="investment_desc">Ordenar: Maior CAPEX</option>
-                <option value="investment_asc">Ordenar: Menor CAPEX</option>
-                <option value="priority_desc">Ordenar: Prioridade Comercial</option>
-                <option value="name_asc">Ordenar: Ordem Alfabética (A-Z)</option>
-              </select>
-
-              {isMobile && (
-                <button
-                  onClick={() => setFilterDrawerOpen(!filterDrawerOpen)}
-                  style={{ height: 34, padding: '0 12px', fontSize: 11, background: '#1E293B', border: '1px solid #334155', color: '#F8FAFC', borderRadius: 6, display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <SlidersHorizontal size={14} /> Filtros Avançados
-                </button>
-              )}
+                <SlidersHorizontal size={15} />
+                <span>{filterDrawerOpen ? 'Menos filtros' : 'Mais filtros'}</span>
+                {advancedActiveCount > 0 && <span className="works-filter-count" aria-label={`${advancedActiveCount} filtros avançados ativos`}>{advancedActiveCount}</span>}
+                {filterDrawerOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
             </div>
 
-            {/* Expanded Advanced Filters */}
-            {(!isMobile || filterDrawerOpen) && (
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border-subtle, #1E293B)' }}>
-                <input
-                  value={municipioInput}
-                  onChange={e => setMunicipioInput(e.target.value)}
-                  onBlur={() => updateParams({ municipality: municipioInput || undefined, page: 1 })}
-                  placeholder="Filtrar por município..."
-                  style={{ width: 160, height: 30, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-                />
+            {filterDrawerOpen && (
+              <div id="works-advanced-filters" className="works-filter-advanced">
+                <div className="works-filter-advanced-heading">
+                  <div>
+                    <strong>Refinar resultados</strong>
+                    <span>Combine critérios comerciais e de cobertura.</span>
+                  </div>
+                </div>
 
-                <input
-                  value={empresaInput}
-                  onChange={e => setEmpresaInput(e.target.value)}
-                  onBlur={() => updateParams({ company: empresaInput || undefined, page: 1 })}
-                  placeholder="Filtrar por empresa / CNPJ..."
-                  style={{ width: 170, height: 30, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-                />
+                <div className="works-filter-advanced-grid">
+                  <label className="works-filter-field">
+                    <span>Município</span>
+                    <input value={municipioInput} onChange={e => setMunicipioInput(e.target.value)} onBlur={() => updateParams({ municipality: municipioInput || undefined, page: 1 })} onKeyDown={e => { if (e.key === 'Enter') updateParams({ municipality: municipioInput || undefined, page: 1 }); }} placeholder="Nome do município" />
+                  </label>
 
-                <input
-                  type="number"
-                  value={valMin}
-                  onChange={e => updateParams({ min: e.target.value || undefined, page: 1 })}
-                  placeholder="Valor mín (R$)..."
-                  style={{ width: 120, height: 30, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-                />
+                  <label className="works-filter-field">
+                    <span>Empresa / CNPJ</span>
+                    <input value={empresaInput} onChange={e => setEmpresaInput(e.target.value)} onBlur={() => updateParams({ company: empresaInput || undefined, page: 1 })} onKeyDown={e => { if (e.key === 'Enter') updateParams({ company: empresaInput || undefined, page: 1 }); }} placeholder="Razão social ou CNPJ" />
+                  </label>
 
-                <input
-                  type="number"
-                  value={valMax}
-                  onChange={e => updateParams({ max: e.target.value || undefined, page: 1 })}
-                  placeholder="Valor máx (R$)..."
-                  style={{ width: 120, height: 30, padding: '0 8px', fontSize: 11, background: 'var(--bg-base)', border: '1px solid var(--border-subtle)', color: 'var(--text-primary)', borderRadius: 6 }}
-                />
+                  <fieldset className="works-filter-field works-filter-value-range">
+                    <legend>Faixa de valor</legend>
+                    <div>
+                      <input inputMode="numeric" value={formatCurrencyFilter(valMin)} onChange={e => updateParams({ min: parseCurrencyFilter(e.target.value) || undefined, page: 1 })} placeholder="R$ mínimo" aria-label="Valor mínimo" />
+                      <span aria-hidden="true">até</span>
+                      <input inputMode="numeric" value={formatCurrencyFilter(valMax)} onChange={e => updateParams({ max: parseCurrencyFilter(e.target.value) || undefined, page: 1 })} placeholder="R$ máximo" aria-label="Valor máximo" />
+                    </div>
+                  </fieldset>
 
-                {/* Toggles */}
-                <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={hasDecisor} onChange={e => updateParams({ hasDecisor: e.target.checked || undefined, page: 1 })} />
-                  Possui Decisor
-                </label>
+                  <label className="works-filter-field">
+                    <span>Tipo de CAPEX</span>
+                    <select value={capexClass} onChange={e => updateParams({ capexClass: e.target.value || undefined, page: 1 })}>
+                      <option value="">CAPEX</option>
+                      <option value="HOMOLOGADO">HOMOLOGADO</option>
+                      <option value="PUBLICADO">PUBLICADO</option>
+                      <option value="ESTIMADO_FONTE">ESTIMADO_FONTE</option>
+                      <option value="ESTIMADO_REGRA">ESTIMADO_REGRA</option>
+                      <option value="ESTIMADO_MODELO">ESTIMADO_MODELO</option>
+                      <option value="INDISPONIVEL">INDISPONIVEL</option>
+                    </select>
+                  </label>
 
-                <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={hasSupplier} onChange={e => updateParams({ hasSupplier: e.target.checked || undefined, page: 1 })} />
-                  Possui Prestador
-                </label>
+                  <label className="works-filter-field">
+                    <span>Tipo de oportunidade</span>
+                    <select value={hasOpportunityValue} onChange={e => updateParams({ hasOpportunity: e.target.value || undefined, page: 1 })}>
+                      <option value="">Oportunidade</option>
+                      <option value="true">Com oportunidade</option>
+                      <option value="false">Sem oportunidade</option>
+                    </select>
+                  </label>
 
-                <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={hasOpportunity} onChange={e => updateParams({ hasOpportunity: e.target.checked || undefined, page: 1 })} />
-                  Possui Oportunidade
-                </label>
+                  <label className="works-filter-field">
+                    <span>Validação do CAPEX</span>
+                    <select value={capexHomologadoValue} onChange={e => updateParams({ capex_homologado: e.target.value || undefined, page: 1 })}>
+                      <option value="">CAPEX: todos</option>
+                      <option value="true">Homologado</option>
+                      <option value="false">Não homologado</option>
+                    </select>
+                  </label>
+                </div>
 
-                <label style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={hasInputs} onChange={e => updateParams({ hasInputs: e.target.checked || undefined, page: 1 })} />
-                  Possui Insumos
-                </label>
-
-                {activeChips.length > 0 && (
-                  <button
-                    onClick={handleClearFilters}
-                    style={{ height: 30, padding: '0 10px', fontSize: 11, background: 'rgba(239,68,68,0.1)', border: '1px solid #EF4444', color: '#EF4444', borderRadius: 6, cursor: 'pointer', marginLeft: 'auto' }}
-                  >
-                    Limpar Filtros ({activeChips.length})
-                  </button>
-                )}
+                <div className="works-filter-boolean-group" aria-label="Filtros de cobertura">
+                  <span className="works-filter-boolean-label">Cobertura disponível</span>
+                  <div>
+                    <button type="button" aria-pressed={hasDecisor} className={hasDecisor ? 'is-active' : ''} onClick={() => updateParams({ hasDecisor: hasDecisor ? undefined : true, page: 1 })}>Decisor</button>
+                    <button type="button" aria-pressed={hasSupplier} className={hasSupplier ? 'is-active' : ''} onClick={() => updateParams({ hasSupplier: hasSupplier ? undefined : true, page: 1 })}>Prestador</button>
+                    <button type="button" aria-pressed={hasInputs} className={hasInputs ? 'is-active' : ''} onClick={() => updateParams({ hasInputs: hasInputs ? undefined : true, page: 1 })}>Insumos</button>
+                  </div>
+                </div>
               </div>
             )}
 
-            {/* Active Chips Bar */}
             {activeChips.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', paddingTop: 6 }}>
-                <span style={{ fontSize: 10, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filtros ativos:</span>
-                {activeChips.map(c => (
-                  <span
-                    key={c.key}
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', fontSize: 10,
-                      background: 'rgba(59,130,246,0.15)', border: '1px solid #3B82F6', color: '#3B82F6', borderRadius: 12
-                    }}
-                  >
-                    {c.label}
-                    <X size={12} style={{ cursor: 'pointer' }} onClick={c.onRemove} />
-                  </span>
-                ))}
+              <div className="works-filter-active" aria-live="polite">
+                <span className="works-filter-active-label">Filtros ativos</span>
+                <div className="works-filter-chips">
+                  {activeChips.map(c => (
+                    <button key={c.key} type="button" className="works-filter-chip" onClick={c.onRemove} aria-label={`Remover filtro ${c.label}`}>
+                      <span>{c.label}</span><X size={12} />
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="works-filter-clear-all" onClick={handleClearFilters}>Limpar tudo</button>
               </div>
             )}
+          </section>
+
+          <div className="works-results-summary" aria-live="polite">
+            <strong>{totalCount.toLocaleString('pt-BR')} {totalCount === 1 ? 'obra' : 'obras'}</strong>
+            <span>{activeChips.length > 0 ? 'encontradas com os filtros aplicados' : 'disponíveis no catálogo'}</span>
           </div>
 
           {loading && (
