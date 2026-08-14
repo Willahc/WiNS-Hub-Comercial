@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import random
 import socket
 import ssl
 import time
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+from enum import Enum
 from typing import Any, Iterator
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -14,18 +16,46 @@ from urllib.request import Request, urlopen
 from .pipeline import RawCandidate, ValueClass
 
 
+class ErrorCategory(str, Enum):
+    TRANSITORIO = "ERRO_TRANSITORIO_FONTE"
+    PERMANENTE = "ERRO_PERMANENTE_FONTE"
+    CRITICO = "ERRO_CRITICO"
+
+
 class SourceError(RuntimeError):
-    pass
+    def __init__(
+        self,
+        message: str,
+        *,
+        category: ErrorCategory = ErrorCategory.TRANSITORIO,
+        retryable: bool = True,
+    ):
+        super().__init__(message)
+        self.category = category
+        self.retryable = retryable
+
+
+class TransientSourceError(SourceError):
+    def __init__(self, message: str):
+        super().__init__(message, category=ErrorCategory.TRANSITORIO, retryable=True)
+
+
+class PermanentSourceError(SourceError):
+    def __init__(self, message: str):
+        super().__init__(message, category=ErrorCategory.PERMANENTE, retryable=False)
 
 
 class HttpJsonSource:
     name = "base"
-    timeout = 60
+    timeout = 30
     attempts = 3
     retries = 0
 
     def get_json(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
         target = f"{url}?{urlencode(params)}"
+        # Delays de backoff com jitter: ~2s, ~5s, ~10s
+        base_delays = [2.0, 5.0, 10.0]
+
         for attempt in range(1, self.attempts + 1):
             try:
                 req = Request(target, headers={"User-Agent": "WiNSHubEngineering/1.0"})
@@ -33,11 +63,13 @@ class HttpJsonSource:
                     return json.loads(response.read())
             except HTTPError as exc:
                 retryable = exc.code == 429 or 500 <= exc.code < 600
-                if not retryable or attempt == self.attempts:
-                    raise SourceError(f"{self.name}: HTTP {exc.code}") from exc
+                if not retryable:
+                    raise PermanentSourceError(f"{self.name}: HTTP {exc.code}") from exc
+                if attempt == self.attempts:
+                    raise TransientSourceError(f"{self.name}: HTTP {exc.code}") from exc
             except json.JSONDecodeError as exc:
                 if attempt == self.attempts:
-                    raise SourceError(f"{self.name}: PAYLOAD_INCOMPATIBLE") from exc
+                    raise PermanentSourceError(f"{self.name}: PAYLOAD_INCOMPATIBLE") from exc
             except (URLError, TimeoutError, socket.timeout, ssl.SSLError) as exc:
                 reason = getattr(exc, "reason", exc)
                 if isinstance(reason, socket.gaierror):
@@ -49,15 +81,19 @@ class HttpJsonSource:
                 else:
                     classification = "NETWORK_UNAVAILABLE"
                 if attempt == self.attempts:
-                    raise SourceError(f"{self.name}: {classification}") from exc
+                    raise TransientSourceError(f"{self.name}: {classification}") from exc
+
             self.retries += 1
-            time.sleep(min(2 ** attempt, 8))
-        raise SourceError(f"{self.name}: tentativas esgotadas")
+            delay_index = min(attempt - 1, len(base_delays) - 1)
+            sleep_time = base_delays[delay_index] + random.uniform(-0.3, 0.3)
+            time.sleep(max(0.5, sleep_time))
+
+        raise TransientSourceError(f"{self.name}: tentativas esgotadas")
 
 
 class PncpCivilSource(HttpJsonSource):
     name = "pncp_civil_100k"
-    timeout = 20
+    timeout = 25
     endpoint = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
     modalities = (4, 5, 12)
 
