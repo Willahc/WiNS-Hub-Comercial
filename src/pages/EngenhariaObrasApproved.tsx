@@ -462,7 +462,7 @@ export default function EngenhariaObrasApproved() {
                       onChange={e => updateParams({ engenharia: e.target.value || undefined, engineeringSegment: undefined, engineering_segment: undefined, page: 1 })}
                       style={{ width: '100%', height: 32, padding: '0 8px', fontSize: 11, background: 'var(--bg-base, #090D16)', border: '1px solid var(--border-subtle, #334155)', color: 'var(--text-primary, #F8FAFC)', borderRadius: 6 }}
                     >
-                      <option value="">Engenharia</option>
+                      <option value="">Todas</option>
                       <option value="CIVIL">Civil</option>
                       <option value="INDUSTRIAL">Industrial</option>
                     </select>
