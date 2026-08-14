@@ -10,6 +10,13 @@ import {DecisionMakerDetail,EngineeringOpportunityDetail,SupplierDetail} from '.
 
 import { DecisionMakersPage, SuppliersPage } from './pages/Wave1Directories';
 import AgroApproved from './pages/AgroApproved';
+import AgroPropriedadesPage from './pages/AgroPropriedades';
+import AgroFichaPage from './pages/AgroFichaPage';
+import AgroLeadsPage from './pages/AgroLeadsPage';
+import AgroHoldingsPage from './pages/AgroHoldingsPage';
+import AgroOportunidadesPage from './pages/AgroOportunidadesPage';
+import AgroLogisticaPage from './pages/AgroLogisticaPage';
+import AgroGeneticaPage from './pages/AgroGeneticaPage';
 import { LogisticaPage } from './pages/LogisticaPage';
 import { SaudePage } from './pages/SaudePage';
 import { RelacionamentosPage } from './pages/RelacionamentosPage';
@@ -154,7 +161,7 @@ const AppLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
                 <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column' }}>
                   <span style={{ fontSize: '12px', fontWeight: 'bold' }}>{user.name}</span>
                   <span style={{ fontSize: '10px', color: 'var(--color-text-tertiary)' }}>
-                    {user.roles.join(', ').toUpperCase()}
+                    {(user.roles || []).join(', ').toUpperCase()}
                   </span>
                 </div>
                 
@@ -501,6 +508,36 @@ function App() {
 
         <Route path="/agro" element={
           <ProtectedWrapper><AgroApproved /></ProtectedWrapper>
+        } />
+        <Route path="/agro/propriedades" element={
+          <ProtectedWrapper><AgroPropriedadesPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/propriedades/:id" element={
+          <ProtectedWrapper><AgroFichaPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/leads" element={
+          <ProtectedWrapper><AgroLeadsPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/leads/:id" element={
+          <ProtectedWrapper><AgroLeadsPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/holdings" element={
+          <ProtectedWrapper><AgroHoldingsPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/holdings/:id" element={
+          <ProtectedWrapper><AgroHoldingsPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/oportunidades" element={
+          <ProtectedWrapper><AgroOportunidadesPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/logistica" element={
+          <ProtectedWrapper><AgroLogisticaPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/genetica" element={
+          <ProtectedWrapper><AgroGeneticaPage /></ProtectedWrapper>
+        } />
+        <Route path="/agro/genetica/reprodutores/:id" element={
+          <ProtectedWrapper><AgroGeneticaPage /></ProtectedWrapper>
         } />
         <Route path="/agro/imoveis/:id" element={<ProtectedWrapper><AgroImovelDetail /></ProtectedWrapper>} />
         <Route path="/agro/reprodutores/:id" element={<ProtectedWrapper><AgroReprodutorDetail /></ProtectedWrapper>} />
