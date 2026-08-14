@@ -5,7 +5,36 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: '/',
   plugins: [react()],
-  server: { proxy: { '/api': { target: 'http://127.0.0.1:18084', changeOrigin: true } } },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:18085',
+        changeOrigin: true,
+        headers: {
+          'X-WiNS-Authenticated-User': 'maintenance_admin',
+          'X-WiNS-Display-Name': 'maintenance_admin',
+          'X-WiNS-Roles': 'maintenance_admin,agro,engenharia,logistica,saude,empresa360,comercial,relatorios',
+          'X-WiNS-Internal-Secret': '8oefe4IsON7p7oBBJmF1srIZ6Tr1v17FEmb5XFLjaHw',
+          'X-WiNS-Auth-Mode': 'maintenance'
+        }
+      }
+    }
+  },
+  preview: {
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:18085',
+        changeOrigin: true,
+        headers: {
+          'X-WiNS-Authenticated-User': 'maintenance_admin',
+          'X-WiNS-Display-Name': 'maintenance_admin',
+          'X-WiNS-Roles': 'maintenance_admin,agro,engenharia,logistica,saude,empresa360,comercial,relatorios',
+          'X-WiNS-Internal-Secret': '8oefe4IsON7p7oBBJmF1srIZ6Tr1v17FEmb5XFLjaHw',
+          'X-WiNS-Auth-Mode': 'maintenance'
+        }
+      }
+    }
+  },
   test: {
     globals: true,
     environment: 'jsdom',

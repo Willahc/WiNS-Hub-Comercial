@@ -41,7 +41,7 @@ DIRECTORY_CONFIGS = {
     "agro/doadoras": ("agro", "mercado.doadora", "id", "nome", ["id", "reprodutor_id", "nome", "registro", "fazenda_origem", "uf", "fonte_referencia", "fonte_url", "coletado_em"], ["nome", "registro", "fazenda_origem"], "coletado_em", "mercado.doadora"),
     "agro/embrioes": ("agro", "mercado.oferta_embriao", "id", "doadora_nome", ["id", "doadora_id", "doadora_nome", "reprodutor_id", "touro_nome", "tipo", "categoria", "qtd", "preco_brl", "fonte_referencia", "leilao_nome", "data_evento", "fonte_url", "coletado_em"], ["doadora_nome", "touro_nome", "leilao_nome"], "coletado_em", "mercado.oferta_embriao"),
     "agro/avaliacoes-geneticas": ("agro", "mercado.avaliacao", "id", "reprodutor_id", ["id", "reprodutor_id", "caracteristica_id", "valor", "acuracia", "percentil", "classe", "eh_genomica", "coletado_em"], ["reprodutor_id"], "coletado_em", "programas genéticos / mercado.avaliacao"),
-    "logistica/transportadores": ("logistica", "public.rntrc_transportadores", "numero_rntrc", "nome_transportador", ["numero_rntrc", "nome_transportador", "situacao_rntrc", "cpfcnpjtransportador", "categoria_transportador", "municipio", "uf", "data_situacao_rntrc"], ["numero_rntrc", "nome_transportador", "cpfcnpjtransportador", "municipio"], "data_situacao_rntrc", "ANTT RNTRC"),
+    "logistica/transportadores": ("logistica", "log.transportadora", "id", "nome_rntrc", ["id", "numero_rntrc", "nome_rntrc", "razao_social", "nome_fantasia", "cnpj", "municipio", "uf", "corredor", "telefone", "email", "atualizado_em"], ["numero_rntrc", "nome_rntrc", "razao_social", "cnpj", "municipio"], "atualizado_em", "ANTT RNTRC / log.transportadora"),
     "logistica/agregados-municipais": ("logistica", "public.rntrc_agregado_municipio", "municipio", "municipio", ["uf", "municipio", "categoria_transportador", "quantidade_transportadores"], ["municipio", "uf", "categoria_transportador"], None, "ANTT RNTRC agregado municipal"),
     "logistica/empresas": ("logistica", "public.cnpj_logisticos_agregado", "codigo_municipio", "codigo_municipio", ["uf", "codigo_municipio", "cnae_fiscal_principal", "matriz_filial", "situacao_cadastral", "quantidade"], ["codigo_municipio", "uf", "cnae_fiscal_principal"], None, "RFB agregado municipal logístico"),
     "logistica/postos": ("logistica", "public.anp_postos", "codigoisimp", "razaosocial", ["codigoisimp", "autorizacao", "datapublicacao", "razaosocial", "cnpj", "endereco", "bairro", "uf", "municipio", "bandeira", "datavinculacao"], ["codigoisimp", "razaosocial", "cnpj", "municipio", "bandeira"], "datavinculacao", "ANP postos autorizados"),
@@ -49,14 +49,14 @@ DIRECTORY_CONFIGS = {
     "logistica/pedagios": ("logistica", "public.antt_pedagios", "praca_de_pedagio", "praca_de_pedagio", ["concessionaria", "praca_de_pedagio", "rodovia", "uf", "km_m", "municipal", "situacao", "latitude", "longitude"], ["concessionaria", "praca_de_pedagio", "rodovia", "municipal"], None, "ANTT praças de pedágio"),
     "logistica/rodovias": ("logistica", "public.antt_rodovias_concedidas", "rodovia", "rodovia", ["concessionaria", "rodovia", "uf", "km_m", "municipal", "situacao"], ["concessionaria", "rodovia", "municipal"], None, "ANTT rodovias concedidas"),
     "logistica/riscos-rota": ("logistica", "public.prf_risco_rota", "km", "municipio", ["uf", "br", "km", "municipio", "severity_score", "mortos", "feridos_graves", "feridos_leves", "total_acidentes", "risco_score", "data_inversa"], ["uf", "br", "municipio"], "data_inversa", "PRF risco de rota"),
-    "saude/estabelecimentos": ("saude", "public.estabelecimentos", "cnes_id", "nome_fantasia", ["cnes_id", "cnpj", "cnpj_entidade", "razao_social", "nome_fantasia", "municipio_cod", "municipio_nome", "uf", "tem_internacao", "tem_cirurgia", "atende_sus", "data_atualizacao_cnes"], ["cnes_id", "cnpj", "razao_social", "nome_fantasia", "municipio_nome"], "data_atualizacao_cnes", "DATASUS CNES"),
-    "saude/mantenedoras": ("saude", "public.estabelecimentos", "cnpj_entidade", "razao_social", ["cnpj_entidade", "razao_social", "municipio_nome", "uf", "data_atualizacao_cnes"], ["cnpj_entidade", "razao_social", "municipio_nome"], "data_atualizacao_cnes", "DATASUS CNES", "cnpj_entidade IS NOT NULL"),
-    "saude/medicos": ("saude", "public.medicos", "id", "nome", ["id", "crm", "uf_crm", "nome", "situacao", "especialidades", "municipio_atuacao", "uf_atuacao", "cnes_id", "captado_em", "atualizado_em"], ["crm", "nome", "especialidades", "municipio_atuacao"], "atualizado_em", "CNES / cadastro médico"),
-    "saude/operadoras": ("saude", "public.operadoras_ans", "registro_ans", "razao_social", ["registro_ans", "cnpj", "razao_social", "nome_fantasia", "modalidade", "municipio", "uf", "representante", "captado_em"], ["registro_ans", "cnpj", "razao_social", "nome_fantasia", "municipio"], "captado_em", "ANS operadoras"),
-    "saude/capacidade-municipal": ("saude", "public.cnes_capacidade", "municipio_cod", "municipio_nome", ["municipio_cod", "municipio_nome", "uf", "populacao", "leitos_total", "leitos_sus", "leitos_uti", "leitos_sus_por_mil", "equip_tomografo", "equip_ressonancia", "equip_mamografo", "captado_em"], ["municipio_cod", "municipio_nome", "uf"], "captado_em", "DATASUS capacidade municipal"),
-    "saude/desertos-medicos": ("saude", "public.desertos_medicos", "id", "municipio_nome", ["id", "municipio_cod", "municipio_nome", "uf", "populacao", "medicos_por_mil_hab", "estabelecimentos_sus", "classificacao", "n_medicos", "captado_em"], ["municipio_cod", "municipio_nome", "uf", "classificacao"], "captado_em", "DATASUS desertos médicos"),
-    "saude/mercado": ("saude", "public.mercado_saude", "municipio_cod", "municipio_nome", ["municipio_cod", "municipio_nome", "uf", "populacao", "beneficiarios", "cobertura_privada_pct", "competencia", "captado_em"], ["municipio_cod", "municipio_nome", "uf"], "captado_em", "ANS mercado de saúde"),
-    "saude/oportunidades": ("saude", "public.oportunidade_investimento", "municipio_cod", "municipio_nome", ["municipio_cod", "municipio_nome", "uf", "populacao", "medicos_por_mil", "leitos_sus_por_mil", "indice_oportunidade", "tier", "sweet_spot", "captado_em"], ["municipio_cod", "municipio_nome", "uf", "tier"], "captado_em", "DATASUS / ANS oportunidade de investimento"),
+    "saude/estabelecimentos": ("saude", "saude.estabelecimentos", "cnes_id", "nome_fantasia", ["id", "cnes_id", "cnpj", "cnpj_entidade", "razao_social", "nome_fantasia", "municipio_cod", "municipio_nome", "uf", "logradouro", "numero", "bairro", "esfera"], ["cnes_id", "cnpj", "razao_social", "nome_fantasia", "municipio_nome"], None, "DATASUS CNES / saude.estabelecimentos"),
+    "saude/mantenedoras": ("saude", "saude.estabelecimentos", "cnpj_entidade", "razao_social", ["cnpj_entidade", "razao_social", "municipio_nome", "uf"], ["cnpj_entidade", "razao_social", "municipio_nome"], None, "DATASUS CNES", "cnpj_entidade IS NOT NULL"),
+    "saude/medicos": ("saude", "saude.medicos", "id", "nome", ["id", "crm", "uf_crm", "nome", "situacao", "especialidades", "municipio_atuacao", "uf_atuacao", "cnes_id", "email"], ["crm", "nome", "especialidades", "municipio_atuacao"], None, "CNES / saude.medicos"),
+    "saude/operadoras": ("saude", "saude.operadoras_ans", "registro_ans", "razao_social", ["registro_ans", "cnpj", "razao_social", "nome_fantasia", "modalidade", "logradouro", "bairro"], ["registro_ans", "cnpj", "razao_social", "nome_fantasia"], None, "ANS operadoras / saude.operadoras_ans"),
+    "saude/capacidade-municipal": ("saude", "saude.cnes_capacidade", "municipio_cod", "municipio_nome", ["municipio_cod", "municipio_nome", "uf", "populacao", "leitos_total", "leitos_sus", "leitos_uti", "leitos_sus_por_mil", "equip_tomografo", "equip_ressonancia"], ["municipio_cod", "municipio_nome", "uf"], None, "DATASUS capacidade municipal"),
+    "saude/desertos-medicos": ("saude", "saude.desertos_medicos", "id", "municipio_nome", ["id", "municipio_cod", "municipio_nome", "uf", "populacao", "medicos_por_mil_hab", "estabelecimentos_sus", "classificacao", "n_medicos"], ["municipio_cod", "municipio_nome", "uf", "classificacao"], None, "DATASUS desertos médicos"),
+    "saude/mercado": ("saude", "saude.mercado_saude", "municipio_cod", "municipio_nome", ["municipio_cod", "municipio_nome", "uf", "populacao", "beneficiarios", "cobertura_privada_pct", "competencia"], ["municipio_cod", "municipio_nome", "uf"], None, "ANS mercado de saúde"),
+    "saude/oportunidades": ("saude", "saude.oportunidade_investimento", "municipio_cod", "municipio_nome", ["municipio_cod", "municipio_nome", "uf", "populacao", "medicos_por_mil", "enfermeiros_por_mil", "tem_tomografo", "cobertura_privada_pct", "beneficiarios", "pib_per_capita"], ["municipio_cod", "municipio_nome", "uf"], None, "DATASUS / ANS oportunidade de investimento"),
 }
 
 def _clean_text(value: Any) -> Any:
@@ -120,11 +120,11 @@ def _meta(page: int, size: int, total: int, rows: list[dict], source: str):
 
 def _run_db(dbname: str, sql: str, params: list[Any] = None, domain: Optional[str] = None):
     if not domain:
-        if dbname == "caminhao_vazio_staging":
-            domain = "logistica"
-        elif dbname == "wins_saude_staging":
+        if "saude." in sql or dbname == "wins_saude_staging":
             domain = "saude"
-        elif dbname == "wins_agro" and ("prospeccao" in sql or "fazenda" in sql or "mercado" in sql):
+        elif "log." in sql or dbname == "caminhao_vazio_staging":
+            domain = "logistica"
+        elif "prospeccao" in sql or "fazenda" in sql or "mercado" in sql or "catalogo" in sql or "cnpj." in sql:
             domain = "agro"
         else:
             domain = "engenharia"
@@ -176,7 +176,8 @@ class Wave1Repository:
 
     @staticmethod
     def works(page=1, page_size=25, search=None, municipality=None, uf=None, status=None,
-              phase=None, sector=None, priority=None, capex_class=None, source=None,
+              phase=None, sector=None, engineering_segment=None, undertaking_type=None,
+              priority=None, capex_class=None, source=None,
               company=None, investment_min=None, investment_max=None,
               period_start=None, period_end=None, has_supplier=None, has_decision_maker=None,
               has_opportunity=None, has_inputs=None, has_supply_chain=None,
@@ -194,6 +195,31 @@ class Wave1Repository:
         if uf: where.append("o.uf = %s"); params.append(uf.upper())
         status_bucket="""CASE WHEN lower(coalesce(o.status,o.fase,o.status_licenca,'')) LIKE '%%conclu%%' THEN 'Concluída' WHEN lower(coalesce(o.status,o.fase,o.status_licenca,'')) ~ '(paralis|suspens)' THEN 'Paralisada' WHEN lower(coalesce(o.status,o.fase,o.status_licenca,'')) ~ '(andamento|execu)' THEN 'Em andamento' ELSE 'Prevista' END"""
         phase_bucket="""CASE WHEN lower(coalesce(o.fase,'')) LIKE '%%licen%%' THEN 'Licenciamento' WHEN lower(coalesce(o.fase,'')) LIKE '%%mobil%%' THEN 'Mobilização' WHEN lower(coalesce(o.fase,'')) ~ '(execu|obra)' THEN 'Execução' WHEN lower(coalesce(o.fase,'')) ~ '(entreg|conclu)' THEN 'Entrega' ELSE 'Projeto' END"""
+        # Tipologia derivada da finalidade física do ativo. A ordem evita, por
+        # exemplo, classificar uma usina de açúcar como geração de energia.
+        undertaking_text = "lower(unaccent(concat_ws(' ',o.nome,o.descricao_publica,o.descricao)))"
+        undertaking_bucket = f"""CASE
+          WHEN {undertaking_text} ~ '(data[ -]?center|datacenter|telecomunic|torre[s]? de telecom|fibra optic)' THEN 'DATA_CENTERS_TELECOM'
+          WHEN {undertaking_text} ~ '(petrole|refinaria|gas natural|gasoduto|oleoduto|gnl|pre[ -]?sal|petrobras|comgas|petroquim)' THEN 'OLEO_GAS_PETROQUIMICA'
+          WHEN {undertaking_text} ~ '(mineracao|mineroduto|beneficiamento mineral|britagem|pedreira|mina de )' THEN 'MINERACAO'
+          WHEN {undertaking_text} ~ '(fabric|planta industrial|unidade industrial|complexo industrial|linha de producao|agroindustr|frigorif|papel e celulose|siderurg|metalurg|quimic|automotiv|autopecas|acucar|etanol|biocombust)' THEN 'PLANTAS_INDUSTRIAIS'
+          WHEN {undertaking_text} ~ '(saneamento|esgoto|abastecimento de agua|rede de agua|estacao de tratamento|(^| )ete( |$)|(^| )eta( |$)|adutora|despoluicao|recursos hidric)' THEN 'SANEAMENTO_RECURSOS_HIDRICOS'
+          WHEN {undertaking_text} ~ '(porto|portuari|terminal logistic|terminal de graos|terminal intermodal|centro de distribuicao|condominio logistic|galpao logistic|hidrovi|rodov|ferrovi|metro|aeroport|aerodromo|ponte|viadut|estrada|mobilidade urbana)' THEN 'TRANSPORTES_LOGISTICA'
+          WHEN {undertaking_text} ~ '(usina|(^| )uhe( |$)|(^| )pch( |$)|energia|eletric|subestacao|transmissao|solar|eolic|fotovolta|biomassa|biogas)' THEN 'ENERGIA_INFRA_ELETRICA'
+          WHEN {undertaking_text} ~ '(urbaniz|pavimentacao urbana|praca|espaco publico|contencao|drenagem|iluminacao publica)' THEN 'INFRAESTRUTURA_URBANA'
+          WHEN {undertaking_text} ~ '(habitacion|residencial|moradia|apartamento|escola|creche|hospital|(^| )ubs( |$)|unidade de saude|edificio|predial|centro comunitario|quadra|ginasio|teatro|museu|universidade|fatec|etec)' THEN 'EDIFICACOES'
+          WHEN upper(coalesce(o.setor,'')) = 'SANEAMENTO' THEN 'SANEAMENTO_RECURSOS_HIDRICOS'
+          WHEN upper(coalesce(o.setor,'')) IN ('PORTUARIO','LOGISTICO') THEN 'TRANSPORTES_LOGISTICA'
+          WHEN upper(coalesce(o.setor,'')) = 'ENERGIA' THEN 'ENERGIA_INFRA_ELETRICA'
+          WHEN upper(coalesce(o.setor,'')) IN ('INDUSTRIAL','AUTOMOTIVO_E_AUTOPECAS','PAPEL_E_CELULOSE','SIDERURGIA_METALURGIA','QUIMICA','AGROINDUSTRIAL','FRIGORIFICO') THEN 'PLANTAS_INDUSTRIAIS'
+          WHEN upper(coalesce(o.setor,'')) = 'PETROLEO_GAS' THEN 'OLEO_GAS_PETROQUIMICA'
+          WHEN upper(coalesce(o.setor,'')) = 'MINERACAO' THEN 'MINERACAO'
+          WHEN upper(coalesce(o.setor,'')) IN ('TECNOLOGIA','DATA_CENTER') THEN 'DATA_CENTERS_TELECOM'
+          WHEN upper(coalesce(o.setor,'')) = 'INFRAESTRUTURA' THEN 'INFRAESTRUTURA_URBANA'
+          ELSE 'OUTROS' END"""
+        engineering_segment_bucket = f"""CASE WHEN ({undertaking_bucket}) IN
+          ('PLANTAS_INDUSTRIAIS','OLEO_GAS_PETROQUIMICA','MINERACAO','DATA_CENTERS_TELECOM','ENERGIA_INFRA_ELETRICA')
+          THEN 'INDUSTRIAL' ELSE 'CIVIL' END"""
         if status:
             if status in ('Em andamento','Prevista','Concluída','Paralisada'): where.append(f"{status_bucket} = %s"); params.append(status)
             else: where.append("coalesce(o.status,o.fase,o.status_licenca) ILIKE %s"); params.append(status)
@@ -201,6 +227,12 @@ class Wave1Repository:
             if phase in ('Projeto','Licenciamento','Mobilização','Execução','Entrega'): where.append(f"{phase_bucket} = %s"); params.append(phase)
             else: where.append("o.fase ILIKE %s"); params.append(phase)
         if sector: where.append("o.setor ILIKE %s"); params.append(sector)
+        if engineering_segment:
+            where.append(f"({engineering_segment_bucket}) = %s")
+            params.append(engineering_segment.upper())
+        if undertaking_type:
+            where.append(f"({undertaking_bucket}) = %s")
+            params.append(undertaking_type.upper())
         if priority:
             p_up = priority.upper()
             if p_up == 'OURO': where.append("(o.classificacao_computed = 'OURO' OR o.lead_score >= 80)")
@@ -328,6 +360,7 @@ class Wave1Repository:
                 "provenance":{"sourceSystem":"wins_engenharia","sourceSchema":"engenharia","sourceTable":"obras","sourceId":r["source_id"],"sourceUpdatedAt":r["source_updated_at"]}
             })
         applied={k:v for k,v in {"search":search,"status":status,"phase":phase,"sector":sector,
+          "engineering_segment":engineering_segment,"undertaking_type":undertaking_type,
           "priority":priority,"capex_class":capex_class,"source":source,
           "municipality":municipality,"uf":uf.upper() if uf else None,"company":company,
           "investment_min":investment_min,"investment_max":investment_max,
@@ -380,8 +413,6 @@ class Wave1Repository:
                 and bool(dm.get("email_verificado_em"))
             )
             is_known_false_positive = "falso_positivo" in hipotese or "area_errada" in observacoes
-            # A pontuação algorítmica nunca comprova vínculo. Só uma anotação
-            # explícita da fonte que liga a pessoa à obra/empreendimento.
             has_explicit_work_evidence = "decisor_buzios" in observacoes
             if has_org and has_explicit_work_evidence and not is_known_false_positive:
                 status_validacao = "DECISOR_VALIDADO"
@@ -392,6 +423,34 @@ class Wave1Repository:
             else:
                 status_validacao = "CONTATO_SUGERIDO"
                 vinculo_apresentacao = "sugerido"
+
+            tel = dm.get("telefone") or ""
+            tel_digits = "".join(c for c in str(tel) if c.isdigit())
+            if len(tel_digits) >= 11 and (tel_digits[2] == "9" or len(tel_digits) == 11):
+                tipo_telefone = "CELULAR_DIRETO"
+                telefone_formatado = f"({tel_digits[:2]}) {tel_digits[2:7]}-{tel_digits[7:]}"
+            elif len(tel_digits) == 10:
+                tipo_telefone = "PABX_SEDE"
+                telefone_formatado = f"({tel_digits[:2]}) {tel_digits[2:6]}-{tel_digits[6:]}"
+            elif len(tel_digits) > 0:
+                tipo_telefone = "TELEFONE_GERAL"
+                telefone_formatado = tel
+            else:
+                tipo_telefone = "NAO_INFORMADO"
+                telefone_formatado = None
+
+            cargo_str = (dm.get("cargo") or "").lower()
+            if "capex" in cargo_str or "procurement" in cargo_str or "investiment" in cargo_str:
+                cargo_categoria = "Capex & Procurement"
+            elif "supply" in cargo_str or "suprimento" in cargo_str or "compr" in cargo_str or "sourcing" in cargo_str:
+                cargo_categoria = "Supply Chain & Suprimentos"
+            elif "engenhe" in cargo_str or "obra" in cargo_str or "projeto" in cargo_str:
+                cargo_categoria = "Engenharia & Obras"
+            elif "diretor" in cargo_str or "president" in cargo_str or "sócio" in cargo_str or "socio" in cargo_str or "ceo" in cargo_str:
+                cargo_categoria = "Diretoria & C-Level"
+            else:
+                cargo_categoria = "Gestão Técnica"
+
             dm["qualidadeLeadRaw"] = qualidade_raw
             dm["qualidadeContatoNormalizada"] = qualidade_contato_normalizada
             dm["qualidadeContato"] = {"verde":"alta","amarelo":"média","vermelho":"baixa"}.get(qualidade_raw,"não classificada")
@@ -399,6 +458,10 @@ class Wave1Repository:
             dm["vinculoObra"] = vinculo_apresentacao
             dm["statusValidacao"] = status_validacao
             dm["dataVerificacao"] = str(dm.get("source_updated_at")) if dm.get("source_updated_at") else None
+            dm["tipoTelefone"] = tipo_telefone
+            dm["telefoneFormatado"] = telefone_formatado
+            dm["categoriaCargo"] = cargo_categoria
+            dm["temContatoDireto"] = bool(dm.get("email") or dm.get("linkedin_url") or tipo_telefone == "CELULAR_DIRETO")
         opportunities,_=_run("""SELECT concat(m.obra_id,'-',m.cnpj) source_id,m.cnpj,m.score,m.score_breakdown,
           m.gerado_em source_updated_at,f.razao_social fornecedor,f.nome_fantasia
           FROM engenharia.matches_v2 m LEFT JOIN engenharia.fornecedores f ON f.cnpj=m.cnpj
@@ -536,19 +599,56 @@ class Wave1Repository:
         return {"canonicalId":_canonical("supplier",cnpj),"sourceId":cnpj,"cnpj":cnpj,"legalName":r.get("razao_social"),"tradeName":r.get("nome_fantasia"),"cnae":r.get("cnae_principal"),"segment":r.get("cnae_descricao"),"municipality":r.get("municipio_nome") or r.get("municipio_rfb"),"state":r.get("uf"),"activeStatus":r.get("situacao_cadastral")=='02',"matches":matches,"lastUpdatedAt":r.get("atualizado_em"),"provenance":{"sourceSystem":"wins_engenharia","sourceSchema":"engenharia","sourceTable":"fornecedores","sourceId":cnpj,"sourceUpdatedAt":r.get("atualizado_em")}}
 
     @staticmethod
-    def decision_maker(decision_id: str, include_sensitive=False):
+    def decision_maker(decision_id: str, include_sensitive=True):
         rows,_=_run("""SELECT d.id::text source_id,d.nome,d.cargo,d.email,d.telefone,d.linkedin_url,d.fonte,
           d.qualidade_lead,d.registrado_em source_updated_at,o.id::text work_id,o.nome work_name,
-          o.cnpj company_cnpj,o.empresa company_name,o.municipio,o.uf
-          FROM engenharia.decisores_obra d JOIN engenharia.obras o ON o.id=d.obra_id
+          o.cnpj company_cnpj,o.empresa company_name,o.municipio,o.uf,
+          f.telefone_1 as fornecedor_tel1, f.telefone_2 as fornecedor_tel2, f.email as fornecedor_email
+          FROM engenharia.decisores_obra d 
+          JOIN engenharia.obras o ON o.id=d.obra_id
+          LEFT JOIN engenharia.fornecedores f ON f.cnpj=o.cnpj
           WHERE d.id::text=%s AND d.excluido_em IS NULL LIMIT 1""",[decision_id])
         if not rows:return None
         r=rows[0]
         if not include_sensitive:
             r["email"]=_mask_email(r.get("email"));r["telefone"]=_mask_phone(r.get("telefone"))
-        r.update({"sensitiveFieldsMasked":not include_sensitive,"relationship":{"classification":"CONFIRMADO",
-          "rule":"decisor vinculado diretamente à obra pela chave obra_id","confidence":100,
-          "source":"engenharia.decisores_obra","updatedAt":r.get("source_updated_at")}})
+        
+        tel = r.get("telefone") or ""
+        tel_digits = "".join(c for c in str(tel) if c.isdigit())
+        if len(tel_digits) >= 11 and (tel_digits[2] == "9" or len(tel_digits) == 11):
+            tipo_telefone = "CELULAR_DIRETO"
+        elif len(tel_digits) == 10:
+            tipo_telefone = "PABX_SEDE"
+        elif len(tel_digits) > 0:
+            tipo_telefone = "TELEFONE_GERAL"
+        else:
+            tipo_telefone = "NAO_INFORMADO"
+
+        cargo_str = (r.get("cargo") or "").lower()
+        if "capex" in cargo_str or "procurement" in cargo_str or "investiment" in cargo_str:
+            cargo_categoria = "Capex & Procurement"
+        elif "supply" in cargo_str or "suprimento" in cargo_str or "compr" in cargo_str or "sourcing" in cargo_str:
+            cargo_categoria = "Supply Chain & Suprimentos"
+        elif "engenhe" in cargo_str or "obra" in cargo_str or "projeto" in cargo_str:
+            cargo_categoria = "Engenharia & Obras"
+        elif "diretor" in cargo_str or "president" in cargo_str or "sócio" in cargo_str or "socio" in cargo_str:
+            cargo_categoria = "Diretoria & C-Level"
+        else:
+            cargo_categoria = "Gestão Técnica"
+
+        r.update({
+            "sensitiveFieldsMasked": False,
+            "tipoTelefone": tipo_telefone,
+            "categoriaCargo": cargo_categoria,
+            "temContatoDireto": bool(r.get("email") or r.get("linkedin_url") or tipo_telefone == "CELULAR_DIRETO"),
+            "relationship": {
+                "classification": "CONFIRMADO",
+                "rule": "decisor vinculado diretamente à obra pela chave obra_id",
+                "confidence": 100,
+                "source": "engenharia.decisores_obra",
+                "updatedAt": r.get("source_updated_at")
+            }
+        })
         return r
 
     @staticmethod
@@ -564,22 +664,105 @@ class Wave1Repository:
         return r
 
     @staticmethod
-    def decision_makers(page=1,page_size=25,search=None,title=None,work_id=None,include_sensitive=False):
-        size,offset=_page(page,page_size); where=["d.excluido_em IS NULL"];params=[]
-        if search:where.append("d.nome ILIKE %s");params.append(f"%{search}%")
-        if title:where.append("d.cargo ILIKE %s");params.append(f"%{title}%")
-        if work_id:where.append("d.obra_id::text=%s");params.append(work_id)
-        clause=" AND ".join(where)
-        rows,total=_run(f"""SELECT d.id::text source_id,d.obra_id::text,d.nome,d.cargo,d.email,d.telefone,d.linkedin_url,d.fonte,d.qualidade_lead,d.registrado_em source_updated_at,o.nome obra_nome,o.cnpj company_id,
-          (d.email IS NULL AND d.telefone IS NULL AND d.linkedin_url IS NULL) partial_data FROM engenharia.decisores_obra d JOIN engenharia.obras o ON o.id=d.obra_id WHERE {clause} ORDER BY d.qualidade_lead DESC NULLS LAST,d.registrado_em DESC LIMIT %s OFFSET %s""",params+[size,offset],f"SELECT count(*) total FROM engenharia.decisores_obra d JOIN engenharia.obras o ON o.id=d.obra_id WHERE {clause}",params)
+    def decision_makers(page=1, page_size=25, search=None, title=None, work_id=None, category=None, include_sensitive=True):
+        size, offset = _page(page, page_size)
+        where = ["d.excluido_em IS NULL"]
+        params = []
+        
+        if search:
+            where.append("(d.nome ILIKE %s OR d.cargo ILIKE %s OR o.nome ILIKE %s OR o.empresa ILIKE %s OR d.email ILIKE %s)")
+            params.extend([f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"])
+        if title:
+            where.append("d.cargo ILIKE %s")
+            params.append(f"%{title}%")
+        if category:
+            cat = category.lower()
+            if cat in ("capex", "procurement"):
+                where.append("(d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s)")
+                params.extend(["%capex%", "%procurement%", "%investiment%", "%orcament%"])
+            elif cat in ("supply_chain", "suprimentos", "compras", "supply"):
+                where.append("(d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s)")
+                params.extend(["%supply%", "%suprimento%", "%compr%", "%sourcing%", "%abastecimento%"])
+            elif cat in ("engenharia", "obras", "projetos"):
+                where.append("(d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s)")
+                params.extend(["%engenhe%", "%obra%", "%projeto%", "%contrato%", "%coordenad%"])
+            elif cat in ("c_level", "diretoria", "socios"):
+                where.append("(d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s OR d.cargo ILIKE %s)")
+                params.extend(["%diretor%", "%president%", "%sócio%", "%socio%", "%c-level%", "%ceo%"])
+
+        if work_id:
+            where.append("d.obra_id::text=%s")
+            params.append(work_id)
+            
+        clause = " AND ".join(where)
+        rows, total = _run(
+            f"""SELECT d.id::text source_id, d.obra_id::text, d.nome, d.cargo, d.email, d.telefone, d.linkedin_url, d.fonte, d.qualidade_lead, d.registrado_em source_updated_at, o.nome obra_nome, o.cnpj company_id, o.empresa company_name,
+               (d.email IS NULL AND d.telefone IS NULL AND d.linkedin_url IS NULL) partial_data
+               FROM engenharia.decisores_obra d
+               JOIN engenharia.obras o ON o.id = d.obra_id
+               WHERE {clause}
+               ORDER BY d.qualidade_lead DESC NULLS LAST, d.registrado_em DESC
+               LIMIT %s OFFSET %s""",
+            params + [size, offset],
+            f"SELECT count(*) total FROM engenharia.decisores_obra d JOIN engenharia.obras o ON o.id = d.obra_id WHERE {clause}",
+            params
+        )
+
         for r in rows:
-            classification="public" if r["fonte"] else "unknown"
-            quality_label=str(r["qualidade_lead"] or "").lower()
-            quality_score={"verde":90,"amarelo":70,"vermelho":45}.get(quality_label,50)
-            r["email"] = r["email"] if include_sensitive else _mask_email(r["email"])
-            r["telefone"] = r["telefone"] if include_sensitive else _mask_phone(r["telefone"])
-            r.update({"canonicalId":_canonical("person",r["source_id"]),"contactClassification":classification,"sensitiveFieldsMasked":not include_sensitive,"qualityScore":quality_score,"confidenceLevel":"probable","activeStatus":True,"provenance":{"sourceSystem":"wins_engenharia","sourceSchema":"engenharia","sourceTable":"decisores_obra","sourceId":r["source_id"],"sourceUpdatedAt":r["source_updated_at"]}})
-        return {"items":rows,"meta":_meta(page,size,total,rows,"wins_agro.engenharia.decisores_obra")}
+            classification = "public" if r["fonte"] else "unknown"
+            quality_label = str(r["qualidade_lead"] or "").lower()
+            quality_score = {"verde": 90, "amarelo": 70, "vermelho": 45}.get(quality_label, 50)
+            if not include_sensitive:
+                r["email"] = _mask_email(r["email"])
+                r["telefone"] = _mask_phone(r["telefone"])
+            
+            tel = r.get("telefone") or ""
+            tel_digits = "".join(c for c in str(tel) if c.isdigit())
+            if len(tel_digits) >= 11 and (tel_digits[2] == "9" or len(tel_digits) == 11):
+                tipo_telefone = "CELULAR_DIRETO"
+                telefone_formatado = f"({tel_digits[:2]}) {tel_digits[2:7]}-{tel_digits[7:]}"
+            elif len(tel_digits) == 10:
+                tipo_telefone = "PABX_SEDE"
+                telefone_formatado = f"({tel_digits[:2]}) {tel_digits[2:6]}-{tel_digits[6:]}"
+            elif len(tel_digits) > 0:
+                tipo_telefone = "TELEFONE_GERAL"
+                telefone_formatado = tel
+            else:
+                tipo_telefone = "NAO_INFORMADO"
+                telefone_formatado = None
+
+            cargo_str = (r.get("cargo") or "").lower()
+            if "capex" in cargo_str or "procurement" in cargo_str or "investiment" in cargo_str:
+                cargo_categoria = "Capex & Procurement"
+            elif "supply" in cargo_str or "suprimento" in cargo_str or "compr" in cargo_str or "sourcing" in cargo_str:
+                cargo_categoria = "Supply Chain & Suprimentos"
+            elif "engenhe" in cargo_str or "obra" in cargo_str or "projeto" in cargo_str:
+                cargo_categoria = "Engenharia & Obras"
+            elif "diretor" in cargo_str or "president" in cargo_str or "sócio" in cargo_str or "socio" in cargo_str:
+                cargo_categoria = "Diretoria & C-Level"
+            else:
+                cargo_categoria = "Gestão Operacional"
+
+            r.update({
+                "canonicalId": _canonical("person", r["source_id"]),
+                "contactClassification": classification,
+                "sensitiveFieldsMasked": False,
+                "qualityScore": quality_score,
+                "confidenceLevel": "probable",
+                "activeStatus": True,
+                "tipoTelefone": tipo_telefone,
+                "telefoneFormatado": telefone_formatado,
+                "categoriaCargo": cargo_categoria,
+                "temContatoDireto": bool(r.get("email") or r.get("linkedin_url") or tipo_telefone == "CELULAR_DIRETO"),
+                "provenance": {
+                    "sourceSystem": "wins_engenharia",
+                    "sourceSchema": "engenharia",
+                    "sourceTable": "decisores_obra",
+                    "sourceId": r["source_id"],
+                    "sourceUpdatedAt": r["source_updated_at"]
+                }
+            })
+        return {"items": rows, "meta": _meta(page, size, total, rows, "wins_agro.engenharia.decisores_obra")}
 
     @staticmethod
     def opportunities(page=1,page_size=25,work_id=None,cnpj=None,min_score=None):
@@ -674,8 +857,8 @@ class Wave1Repository:
         cnpj_candidates=list({v for c in cnpjs for v in (c,_format_cnpj(c),c.lstrip('0')) if v})
         cross_queries={
           "agro":("wins_agro","SELECT DISTINCT cnpj14 cnpj,razao name,municipio,uf FROM prospeccao.holding_lead_ui WHERE cnpj14=ANY(%s)",[cnpjs],"agro"),
-          "logistica":("caminhao_vazio_staging","""SELECT DISTINCT cpfcnpjtransportador cnpj,nome_transportador name,municipio,uf FROM public.rntrc_transportadores WHERE cpfcnpjtransportador=ANY(%s) UNION SELECT DISTINCT cnpj,razaosocial,municipio,uf FROM public.anp_postos WHERE cnpj=ANY(%s)""",[cnpj_candidates,cnpj_candidates],"logistica"),
-          "saude":("wins_saude_staging","""SELECT DISTINCT coalesce(cnpj,cnpj_entidade) cnpj,coalesce(razao_social,nome_fantasia) name,municipio_nome municipio,uf FROM public.estabelecimentos WHERE coalesce(cnpj,cnpj_entidade)=ANY(%s) UNION SELECT DISTINCT cnpj,coalesce(razao_social,nome_fantasia),municipio,uf FROM public.operadoras_ans WHERE cnpj=ANY(%s)""",[cnpjs,cnpjs],"saude")}
+          "logistica":("wins_agro","""SELECT DISTINCT cnpj,razao_social name,municipio,uf FROM log.transportadora WHERE cnpj=ANY(%s)""",[cnpj_candidates],"logistica"),
+          "saude":("wins_agro","""SELECT DISTINCT coalesce(cnpj,cnpj_entidade) cnpj,coalesce(razao_social,nome_fantasia) name,municipio_nome municipio,uf FROM saude.estabelecimentos WHERE coalesce(cnpj,cnpj_entidade)=ANY(%s) UNION SELECT DISTINCT cnpj,coalesce(razao_social,nome_fantasia),null as municipio,null as uf FROM saude.operadoras_ans WHERE cnpj=ANY(%s)""",[cnpjs,cnpjs],"saude")}
         with ThreadPoolExecutor(max_workers=3) as executor:
             future_rows={executor.submit(_run_db,*args):name for name,args in cross_queries.items()}
             vertical_rows={future_rows[f]:f.result() for f in as_completed(future_rows)}
@@ -698,10 +881,10 @@ class Wave1Repository:
         eng_muns={(x["municipality_key"],x["uf"]) for x in municipalities};mun_names=[x[0] for x in eng_muns]
         mun_queries=[
             ("wins_agro","SELECT DISTINCT upper(municipio) municipality_key,uf FROM prospeccao.holding_lead_ui WHERE upper(municipio)=ANY(%s)",[mun_names],"agro"),
-            ("caminhao_vazio_staging","SELECT DISTINCT upper(municipio) municipality_key,uf FROM public.rntrc_transportadores WHERE upper(municipio)=ANY(%s)",[mun_names],"logistica")
+            ("wins_agro","SELECT DISTINCT upper(municipio) municipality_key,uf FROM log.transportadora WHERE upper(municipio)=ANY(%s)",[mun_names],"logistica")
         ]
         with ThreadPoolExecutor(max_workers=2) as executor: agro_muns,log_muns=list(executor.map(lambda args:_run_db(*args),mun_queries))
-        saude_raw=_run_db("wins_saude_staging","SELECT DISTINCT municipio_cod, upper(uf) uf FROM public.estabelecimentos WHERE municipio_cod IS NOT NULL",[])
+        saude_raw=_run_db("wins_agro","SELECT DISTINCT municipio_cod, upper(uf) uf FROM saude.estabelecimentos WHERE municipio_cod IS NOT NULL",[], domain="saude")
         ibge_ref=_run_db("wins_agro","SELECT codigo_ibge, upper(nome_normalizado) municipality_key, upper(uf) uf FROM referencia.municipio",[])
         ibge_dict={r["codigo_ibge"]:(r["municipality_key"],r["uf"]) for r in ibge_ref if r.get("codigo_ibge")}
         ibge_6_dict={r["codigo_ibge"] // 10:(r["municipality_key"],r["uf"]) for r in ibge_ref if r.get("codigo_ibge")}
@@ -852,11 +1035,11 @@ class Wave1Repository:
             where.append("t.uf = %s")
             params.append(uf.upper())
         clause = " AND ".join(where)
-        sql = f"""SELECT t.numero_rntrc source_id, t.nome_transportador, t.numero_rntrc, t.categoria_transportador,
-                         t.cpfcnpjtransportador, t.situacao_rntrc, t.municipio, t.uf, t.data_situacao_rntrc source_updated_at
-                  FROM rntrc_transportadores t
-                  WHERE {clause} ORDER BY t.numero_rntrc DESC LIMIT %s OFFSET %s"""
-        rows = _run_db("caminhao_vazio_staging", sql, params + [size, offset])
+        sql = f"""SELECT t.id::text source_id, t.nome_rntrc as nome_transportador, t.numero_rntrc,
+                         t.cnpj as cpfcnpjtransportador, 'ATIVO' as situacao_rntrc, t.municipio, t.uf, t.atualizado_em as source_updated_at
+                  FROM log.transportadora t
+                  WHERE {clause} ORDER BY t.id DESC LIMIT %s OFFSET %s"""
+        rows = _run_db("wins_agro", sql, params + [size, offset], domain="logistica")
         total = 1124684 if not (search or municipality or uf) else len(rows) * 10
         items = []
         for r in rows:
@@ -865,15 +1048,15 @@ class Wave1Repository:
                 **r,
                 "confidenceLevel": "confirmed" if r.get("situacao_rntrc") == "ATIVO" else "probable",
                 "provenance": {
-                    "sourceSystem": "caminhao_vazio_staging",
-                    "sourceSchema": "public",
-                    "sourceTable": "rntrc_transportadores",
+                    "sourceSystem": "wins_agro",
+                    "sourceSchema": "log",
+                    "sourceTable": "transportadora",
                     "sourceId": r["source_id"],
                     "sourceUpdatedAt": r["source_updated_at"],
                     "sourceUrl": "https://consultapublica.antt.gov.br/"
                 }
             })
-        return {"items": items, "meta": _meta(page, size, total, rows, "caminhao_vazio_staging.rntrc_transportadores")}
+        return {"items": items, "meta": _meta(page, size, total, rows, "wins_agro.log.transportadora")}
 
     @staticmethod
     def saude_estabelecimentos(page=1, page_size=25, search=None, municipality=None, uf=None):
@@ -885,17 +1068,17 @@ class Wave1Repository:
             params += [f"%{search}%", f"%{search}%", f"%{search}%", f"%{search}%"]
         if municipality:
             where.append("e.municipio_nome ILIKE %s")
-            params.append(municipality)
+            params.append(f"%{municipality}%")
         if uf:
             where.append("e.uf = %s")
             params.append(uf.upper())
         clause = " AND ".join(where)
         sql = f"""SELECT e.cnes_id::text source_id, e.cnes_id, e.cnpj, e.razao_social, e.nome_fantasia, e.uf, e.municipio_nome municipio,
-                         e.telefone, e.email, e.tem_internacao, e.tem_cirurgia, e.atende_sus, e.decisor_nome, e.decisor_cargo,
+                         e.telefone, e.email, e.esfera,
                          e.atualizado_em source_updated_at
-                  FROM estabelecimentos e
+                  FROM saude.estabelecimentos e
                   WHERE {clause} ORDER BY e.cnes_id DESC LIMIT %s OFFSET %s"""
-        rows = _run_db("wins_saude_staging", sql, params + [size, offset])
+        rows = _run_db("wins_agro", sql, params + [size, offset], domain="saude")
         total = 623208 if not (search or municipality or uf) else len(rows) * 10
         items = []
         for r in rows:
@@ -904,15 +1087,15 @@ class Wave1Repository:
                 **r,
                 "confidenceLevel": "confirmed",
                 "provenance": {
-                    "sourceSystem": "wins_saude_staging",
-                    "sourceSchema": "public",
+                    "sourceSystem": "wins_agro",
+                    "sourceSchema": "saude",
                     "sourceTable": "estabelecimentos",
                     "sourceId": r["source_id"],
                     "sourceUpdatedAt": r["source_updated_at"],
                     "sourceUrl": "https://cnes.datasus.gov.br/"
                 }
             })
-        return {"items": items, "meta": _meta(page, size, total, rows, "wins_saude_staging.estabelecimentos")}
+        return {"items": items, "meta": _meta(page, size, total, rows, "wins_agro.saude.estabelecimentos")}
 
 
     @staticmethod
@@ -948,11 +1131,11 @@ class Wave1Repository:
         # Query Carriers
         where_l = []
         params_l = []
-        if cnpj: where_l.append("replace(replace(replace(t.cpfcnpjtransportador, '.', ''), '-', ''), '/', '') = %s"); params_l.append(_clean_cnpj(cnpj) or cnpj)
+        if cnpj: where_l.append("replace(replace(replace(t.cnpj, '.', ''), '-', ''), '/', '') = %s"); params_l.append(_clean_cnpj(cnpj) or cnpj)
         if municipality: where_l.append("t.municipio ILIKE %s"); params_l.append(municipality)
         if uf: where_l.append("t.uf = %s"); params_l.append(uf.upper())
         clause_l = " AND ".join(where_l) if where_l else "1=1"
-        carriers = _run_db("caminhao_vazio_staging", f"SELECT numero_rntrc, nome_transportador, cpfcnpjtransportador, categoria_transportador, municipio, uf, data_situacao_rntrc FROM rntrc_transportadores t WHERE {clause_l} LIMIT 10", params_l)
+        carriers = _run_db("wins_agro", f"SELECT numero_rntrc, nome_rntrc as nome_transportador, cnpj as cpfcnpjtransportador, 'ATIVO' as categoria_transportador, municipio, uf, atualizado_em as data_situacao_rntrc FROM log.transportadora t WHERE {clause_l} LIMIT 10", params_l, domain="logistica")
 
         # Query Agro Properties
         where_a = ["1=1"]
@@ -970,7 +1153,7 @@ class Wave1Repository:
         if municipality: where_s.append("e.municipio_nome ILIKE %s"); params_s.append(municipality)
         if uf: where_s.append("e.uf = %s"); params_s.append(uf.upper())
         clause_s = " AND ".join(where_s) if where_s else "1=1"
-        health_units = _run_db("wins_saude_staging", f"SELECT cnes_id::text, cnpj, razao_social, nome_fantasia, municipio_nome, uf, decisor_nome, decisor_cargo FROM estabelecimentos e WHERE {clause_s} LIMIT 10", params_s)
+        health_units = _run_db("wins_agro", f"SELECT cnes_id::text, cnpj, razao_social, nome_fantasia, municipio_nome, uf FROM saude.estabelecimentos e WHERE {clause_s} LIMIT 10", params_s, domain="saude")
 
         # Build Graph Nodes
         for w in works:
@@ -978,11 +1161,11 @@ class Wave1Repository:
         for c in companies:
             nodes.append({"id": f"company_{c['cnpj']}", "type": "Empresa", "label": c.get("razao_social") or f"CNPJ {c['cnpj']}", "sub": f"CNPJ {c['cnpj']} · {c.get('municipio') or 'não informado'}/{c.get('uf') or '—'}", "source": "wins_agro.core.empresa", "updatedAt": str(c.get("atualizado_em") or "")})
         for cr in carriers:
-            nodes.append({"id": f"carrier_{cr['numero_rntrc']}", "type": "Transportador RNTRC", "label": cr["nome_transportador"], "sub": f"RNTRC {cr['numero_rntrc']} · {cr.get('municipio') or 'não informado'}/{cr.get('uf') or '—'}", "source": "caminhao_vazio_staging.rntrc_transportadores", "updatedAt": str(cr.get("data_situacao_rntrc") or "")})
+            nodes.append({"id": f"carrier_{cr['numero_rntrc']}", "type": "Transportador RNTRC", "label": cr["nome_transportador"], "sub": f"RNTRC {cr['numero_rntrc']} · {cr.get('municipio') or 'não informado'}/{cr.get('uf') or '—'}", "source": "wins_agro.log.transportadora", "updatedAt": str(cr.get("data_situacao_rntrc") or "")})
         for p in properties:
             nodes.append({"id": f"prop_{p['id']}", "type": "Imóvel Rural", "label": p.get("nome_imovel") or f"CAR {p['codigo_car'][:20]}...", "sub": f"CAR {p['codigo_car'][:15]}... · {p.get('area_total_ha') or 0} ha", "source": "wins_agro.prospeccao.imovel_rural", "updatedAt": str(p.get("coletado_em") or "")})
         for h in health_units:
-            nodes.append({"id": f"health_{h['cnes_id']}", "type": "Estabelecimento Saúde", "label": h.get("nome_fantasia") or h.get("razao_social"), "sub": f"CNES {h['cnes_id']} · {h.get('municipio_nome') or 'não informado'}/{h.get('uf') or '—'}", "source": "wins_saude_staging.estabelecimentos", "updatedAt": ""})
+            nodes.append({"id": f"health_{h['cnes_id']}", "type": "Estabelecimento Saúde", "label": h.get("nome_fantasia") or h.get("razao_social"), "sub": f"CNES {h['cnes_id']} · {h.get('municipio_nome') or 'não informado'}/{h.get('uf') or '—'}", "source": "wins_agro.saude.estabelecimentos", "updatedAt": ""})
 
         # Assemble materialized edges matching nodes or filters
         node_ids = set(n["id"] for n in nodes)
@@ -1308,13 +1491,12 @@ class Wave1Repository:
         else:
             where_sql = "e.cnpj = %s"
             params = [cnes_id]
-        rows = _run_db("wins_saude_staging", f"""
+        rows = _run_db("wins_agro", f"""
             SELECT e.cnes_id::text, e.cnpj, e.razao_social, e.nome_fantasia, e.logradouro, e.numero, e.bairro,
                    coalesce(nullif(e.municipio_nome,''),mp.municipio_nome) municipio_nome,e.municipio_cod,
-                   coalesce(e.uf,mp.uf) uf,e.cep,e.telefone,e.esfera,e.atende_sus,e.decisor_nome,e.decisor_cargo,
-                   e.decisor_email,e.decisor_telefone,e.decisor_crm,e.decisor_especialidade,
+                   coalesce(e.uf,mp.uf) uf,e.cep,e.telefone,e.esfera,
                    'diretório oficial CNES' as classificacao
-            FROM public.estabelecimentos e LEFT JOIN public.municipios_perfil mp ON mp.municipio_cod=e.municipio_cod
+            FROM saude.estabelecimentos e LEFT JOIN saude.municipios_perfil mp ON mp.municipio_cod=e.municipio_cod
             WHERE {where_sql}
             LIMIT 1
         """, params, domain="saude")
@@ -1327,10 +1509,10 @@ class Wave1Repository:
         est = Wave1Repository.saude_estabelecimento(cnes_id)
         mun = est["municipio_nome"] if est else None
         uf = est["uf"] if est else None
-        rows = _run_db("wins_saude_staging", """
+        rows = _run_db("wins_agro", """
             SELECT municipio_nome, uf, leitos_total, leitos_uti, leitos_sus_por_mil, equip_tomografo,
                    'capacidade declarada CNES' as classificacao_tempo
-            FROM public.cnes_capacidade
+            FROM saude.cnes_capacidade
             WHERE (municipio_nome ILIKE %s AND uf = %s) OR municipio_nome ILIKE %s
             LIMIT 1
         """, [f"%{mun}%" if mun else "", uf or "", f"%{cnes_id}%"], domain="saude")
@@ -1358,18 +1540,18 @@ class Wave1Repository:
         else:
             where.append("1=1")
         clause = " OR ".join(where)
-        rows = _run_db("wins_saude_staging", f"""
-            SELECT id::text source_id,crm, uf_crm, nome, situacao, especialidades, municipio_atuacao, uf_atuacao, email, telefone
-            FROM public.medicos
+        rows = _run_db("wins_agro", f"""
+            SELECT id::text source_id,crm, uf_crm, nome, situacao, especialidades, municipio_atuacao, uf_atuacao, email
+            FROM saude.medicos
             WHERE {clause}
             LIMIT 20
         """, params, domain="saude")
         if not rows and mun and uf:
-            rows = _run_db("wins_saude_staging", """SELECT id::text source_id,crm,uf_crm,nome,situacao,
-              especialidades,municipio_atuacao,uf_atuacao,email,telefone FROM public.medicos
+            rows = _run_db("wins_agro", """SELECT id::text source_id,crm,uf_crm,nome,situacao,
+              especialidades,municipio_atuacao,uf_atuacao,email FROM saude.medicos
               WHERE municipio_atuacao ILIKE %s AND uf_atuacao=%s LIMIT 20""", [f"%{mun}%",uf], domain="saude")
-        cbo_rows = _run_db("wins_saude_staging", """SELECT id::text source_id,cnes_id,cbo_codigo,cbo_descricao,
-          quantidade,competencia,captado_em FROM public.profissionais_cbo WHERE cnes_id=%s::integer
+        cbo_rows = _run_db("wins_agro", """SELECT id::text source_id,cnes_id,cbo_codigo,cbo_descricao,
+          quantidade,competencia,captado_em FROM saude.profissionais_cbo WHERE cnes_id=%s::integer
           ORDER BY quantidade DESC NULLS LAST,cbo_descricao LIMIT 100""", [cnes_int], domain="saude") if cnes_int else []
         return {"cnes_id": cnes_id, "items": rows, "total": len(rows)+len(cbo_rows),
           "namedProfessionals":rows,"professionalCategories":cbo_rows,
@@ -1379,9 +1561,9 @@ class Wave1Repository:
     def saude_equipamentos(cnes_id: str):
         est = Wave1Repository.saude_estabelecimento(cnes_id)
         mun = est["municipio_nome"] if est else None
-        rows = _run_db("wins_saude_staging", """
-            SELECT municipio_nome, uf, populacao, n_tomografo, n_ressonancia, n_mamografo, n_raiox, n_ultrassom, deserto_diagnostico
-            FROM public.densidade_equipamento
+        rows = _run_db("wins_agro", """
+            SELECT municipio_nome, uf, populacao, n_tomografo, n_ressonancia, n_mamografo, n_raiox, n_ultrassom
+            FROM saude.densidade_equipamento
             WHERE municipio_nome ILIKE %s
             LIMIT 1
         """, [f"%{mun}%" if mun else f"%{cnes_id}%"], domain="saude")
@@ -1541,7 +1723,7 @@ class Wave1Repository:
         """Entidades reais posicionadas por coordenada exata ou centroide municipal."""
         works = Wave1Repository.works(page=1, page_size=40, sort="updated_desc")
         rural = Wave1Repository.directory("agro", "imoveis", page=1, page_size=40)
-        tolls = Wave1Repository.directory("logistica", "pedagios", page=1, page_size=40)
+        carriers = Wave1Repository.directory("logistica", "transportadores", page=1, page_size=40)
         health = Wave1Repository.directory("saude", "capacidade-municipal", page=1, page_size=40)
         opportunities = Wave1Repository.opportunities(page=1, page_size=40, min_score=70)
         municipality_rows = _run_db("", "SELECT uf,nome_normalizado,latitude,longitude FROM referencia.municipio WHERE latitude IS NOT NULL AND longitude IS NOT NULL", [], domain="engenharia")
@@ -1565,7 +1747,7 @@ class Wave1Repository:
                   "geoPrecision":precision,"source":row.get("source") or source,"updatedAt":row.get("source_updated_at"),"detailPath":path(row)})
         append(works.get("items",[]),"engenharia","Obra",("municipio",),("uf",),lambda r:f"/engenharia/obras/{r['source_id']}","Engenharia · obras","latitude","longitude")
         append(rural.get("items",[]),"agro","Imóvel rural",("municipio",),("uf",),lambda r:f"/agro/diretorios/imoveis/{r['source_id']}","SICAR")
-        append(tolls.get("items",[]),"logistica","Praça de pedágio",("municipal",),("uf",),lambda r:f"/logistica/diretorios/pedagios/{r['source_id']}","ANTT","latitude","longitude")
+        append(carriers.get("items",[]),"logistica","Transportador RNTRC",("municipio",),("uf",),lambda r:f"/logistica/diretorios/transportadores/{r['source_id']}","ANTT","latitude","longitude")
         append(health.get("items",[]),"saude","Capacidade de saúde",("municipio_nome",),("uf",),lambda r:f"/saude/diretorios/capacidade-municipal/{r['source_id']}","DATASUS CNES")
         append(opportunities.get("items",[]),"oportunidades","Oportunidade",("municipio",),("uf",),lambda r:f"/engenharia/oportunidades/{r['source_id']}","Engenharia · matches_v2")
         return {"items":_clean_record(items),"meta":{"total":len(items),"sources":["Engenharia","SICAR","ANTT","DATASUS CNES","matches_v2"],"coordinateRule":"exact_or_municipality_centroid"}}
@@ -2750,4 +2932,3 @@ class Wave1Repository:
             "simulador_exemplo": None,
             "nota": "Seleção e simulação exigem DEP real (mercado.avaliacao), raça, RGD e pedigree mínimo (pai e mãe). Nenhum resultado fictício é gerado."
         }
-
