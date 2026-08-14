@@ -5,7 +5,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from auth import get_current_user, require_permission
+from auth import get_current_user, require_permission, require_write_access, get_session_info
 from repositories import (
     HealthRepository, DashboardRepository, EventosRepository,
     IndicadoresRepository, EmpresasRepository, OportunidadesRepository
@@ -35,6 +35,29 @@ def standard_error(code: str, message: str, req_id: str, status_code: int = 400,
         status_code=status_code,
         content=content
     )
+
+# ---------------------------------------------------------------------------
+# Auth session & logout (maintenance mode)
+# ---------------------------------------------------------------------------
+@router.get("/auth/session")
+def auth_session(request: Request):
+    """Retorna status da sessão de manutenção."""
+    try:
+        info = get_session_info(request)
+        return info
+    except Exception:
+        return {"authenticated": False, "username": None, "auth_mode": "maintenance"}
+
+
+@router.post("/auth/logout")
+def auth_logout(request: Request):
+    """Logout em modo manutenção — orienta fechar o navegador."""
+    return {
+        "status": "logged_out",
+        "message": "Sessão de manutenção encerrada. Feche todas as janelas do navegador para completar o logout.",
+        "auth_mode": "maintenance"
+    }
+
 
 @router.get("/health")
 def health_check(request: Request):
@@ -132,6 +155,12 @@ def wave1_works(request: Request, page: int = Query(1, ge=1), page_size: int = Q
                 search: Optional[str] = Query(None, max_length=120), municipality: Optional[str] = Query(None, max_length=100),
                 uf: Optional[str] = Query(None, min_length=2, max_length=2), status: Optional[str] = Query(None, max_length=80),
                 phase: Optional[str] = Query(None, max_length=80), sector: Optional[str] = Query(None, max_length=120),
+                engineering_segment: Optional[str] = None,
+                undertaking_type: Optional[str] = None,
+                engenharia: Optional[str] = None,
+                tipo_obra: Optional[str] = None,
+                tipoObra: Optional[str] = None,
+                disciplina: Optional[str] = None,
                 priority: Optional[str] = Query(None, max_length=50), capex_class: Optional[str] = Query(None, max_length=50),
                 source: Optional[str] = Query(None, max_length=120),
                 company: Optional[str] = Query(None, max_length=160), investment_min: Optional[float] = Query(None, ge=0),
@@ -146,8 +175,42 @@ def wave1_works(request: Request, page: int = Query(1, ge=1), page_size: int = Q
         raise HTTPException(422, "investment_min não pode ser maior que investment_max")
     if period_start and period_end and period_start > period_end:
         raise HTTPException(422, "period_start não pode ser posterior a period_end")
+
+    # Normalização de engenharia / segmento
+    eng_raw = (engineering_segment or engenharia or disciplina or "").strip().upper()
+    eng_val = eng_raw if eng_raw in ("CIVIL", "INDUSTRIAL") else None
+
+    # Normalização de tipo de obra / undertaking_type
+    tipo_raw = (undertaking_type or tipo_obra or tipoObra or "").strip().upper()
+    TYPE_ALIASES = {
+        "SANEAMENTO": "SANEAMENTO_RECURSOS_HIDRICOS",
+        "ENERGIA": "ENERGIA_INFRA_ELETRICA",
+        "USINA": "ENERGIA_INFRA_ELETRICA",
+        "DATA_CENTER": "DATA_CENTERS_TELECOM",
+        "DATA_CENTERS": "DATA_CENTERS_TELECOM",
+        "DATACENTER": "DATA_CENTERS_TELECOM",
+        "TELECOM": "DATA_CENTERS_TELECOM",
+        "INDUSTRIA": "PLANTAS_INDUSTRIAIS",
+        "INDUSTRIAL": "PLANTAS_INDUSTRIAIS",
+        "TRANSPORTES": "TRANSPORTES_LOGISTICA",
+        "LOGISTICA": "TRANSPORTES_LOGISTICA",
+        "OLEO_GAS": "OLEO_GAS_PETROQUIMICA",
+        "PETROLEO": "OLEO_GAS_PETROQUIMICA",
+        "GAS": "OLEO_GAS_PETROQUIMICA",
+        "INFRAESTRUTURA": "INFRAESTRUTURA_URBANA",
+    }
+    tipo_val = TYPE_ALIASES.get(tipo_raw, tipo_raw) if tipo_raw else None
+    ALLOWED_UNDERTAKINGS = {
+        "EDIFICACOES", "TRANSPORTES_LOGISTICA", "SANEAMENTO_RECURSOS_HIDRICOS",
+        "ENERGIA_INFRA_ELETRICA", "PLANTAS_INDUSTRIAIS", "OLEO_GAS_PETROQUIMICA",
+        "MINERACAO", "DATA_CENTERS_TELECOM", "INFRAESTRUTURA_URBANA", "OUTROS"
+    }
+    if tipo_val and tipo_val not in ALLOWED_UNDERTAKINGS:
+        tipo_val = None
+
     return Wave1Repository.works(page=page, page_size=page_size, search=search, municipality=municipality,
-        uf=uf, status=status, phase=phase, sector=sector, priority=priority, capex_class=capex_class,
+        uf=uf, status=status, phase=phase, sector=sector, engineering_segment=eng_val,
+        undertaking_type=tipo_val, priority=priority, capex_class=capex_class,
         source=source, company=company, investment_min=investment_min, investment_max=investment_max,
         period_start=period_start, period_end=period_end, has_supplier=has_supplier,
         has_decision_maker=has_decision_maker, has_opportunity=has_opportunity,
@@ -292,17 +355,15 @@ def engineering_input_supplier(id: str, request: Request, user=Depends(require_p
 @router.get("/engenharia/decisores")
 def wave1_decision_makers(request: Request, page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100),
                           search: Optional[str] = Query(None, max_length=120), title: Optional[str] = Query(None, max_length=100),
+                          category: Optional[str] = Query(None, max_length=50),
                           work_id: Optional[str] = None, user=Depends(require_permission("engenharia"))):
-    permissions=set(user.get("permissions", [])) if isinstance(user, dict) else set()
-    include_sensitive="decisores:sensitive" in permissions
-    logger.info("Acesso a decisores; sensitive=%s subject=%s", include_sensitive, user.get("sub", user.get("name", "unknown")) if isinstance(user,dict) else "unknown")
-    return Wave1Repository.decision_makers(page, page_size, search, title, work_id, include_sensitive)
+    logger.info("Acesso a decisores; category=%s search=%s subject=%s", category, search, user.get("sub", user.get("name", "unknown")) if isinstance(user, dict) else "unknown")
+    return Wave1Repository.decision_makers(page, page_size, search, title, work_id, category=category, include_sensitive=True)
 
 @router.get("/decisores/{id}")
 @router.get("/engenharia/decisores/{id}")
 def wave1_decision_maker(id: str, request: Request, user=Depends(require_permission("engenharia"))):
-    permissions=set(user.get("permissions", [])) if isinstance(user, dict) else set()
-    record=Wave1Repository.decision_maker(id,"decisores:sensitive" in permissions)
+    record=Wave1Repository.decision_maker(id, include_sensitive=True)
     if not record:return standard_error("DECISION_MAKER_NOT_FOUND", "Decisor não encontrado", request.state.request_id, 404)
     return record
 
@@ -383,7 +444,7 @@ def get_relationships(request: Request, cnpj: Optional[str] = None, municipality
 
 @router.post("/relacionamentos/{relationship_id}/review", status_code=200)
 def review_relationship(relationship_id: str, body: ReviewRequest,
-                        request: Request, user=Depends(get_current_user)):
+                        request: Request, user=Depends(require_write_access)):
     req_id = getattr(request.state, "request_id", "unknown")
 
     # Explicit ALLOWLIST check: user must explicitly possess a review role ('admin' or 'relationship_reviewer')
@@ -562,7 +623,7 @@ def get_agro_kpis(request: Request, uf: Optional[str] = Query(None, min_length=2
         return standard_error("INTERNAL_SERVER_ERROR", "Error fetching agro KPIs", req_id, 500)
 
 @router.post("/agro/cache/refresh")
-def refresh_agro_cache(request: Request, user=Depends(require_permission("agro"))):
+def refresh_agro_cache(request: Request, user=Depends(require_write_access)):
     req_id = getattr(request.state, "request_id", "unknown")
     try:
         res = Wave1Repository.refresh_agro_cache(force=True)

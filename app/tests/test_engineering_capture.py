@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import io
+import json
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 
 from engineering_capture.pipeline import (
     Classification,
     Decision,
+    Metrics,
     Outcome,
     RawCandidate,
     ValueClass,
@@ -18,8 +22,16 @@ from engineering_capture.pipeline import (
     parse_decimal,
     process,
 )
-from engineering_capture.runner import disk_safe
-from engineering_capture.sources import HttpJsonSource
+from engineering_capture.runner import disk_safe, print_run_summary, run
+from engineering_capture.sources import (
+    ErrorCategory,
+    HttpJsonSource,
+    ObrasGovSource,
+    PermanentSourceError,
+    PncpCivilSource,
+    SourceError,
+    TransientSourceError,
+)
 
 
 def candidate(
@@ -66,6 +78,56 @@ class FakeRepository:
             return False
         self.locked = True
         return True
+
+
+class FakeCursor:
+    def __init__(self, advisory_lock_granted: bool = True, cursor_factory=None):
+        self.advisory_lock_granted = advisory_lock_granted
+        self.cursor_factory = cursor_factory
+        self.last_query = ""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        pass
+
+    def execute(self, query, params=None):
+        self.last_query = query.strip()
+
+    def fetchone(self):
+        if "pg_try_advisory_lock" in self.last_query:
+            return [self.advisory_lock_granted]
+        if "SELECT id::text, engineering_content_hash" in self.last_query:
+            return None
+        if "SELECT c.id, f.id" in self.last_query:
+            return (1, 1)
+        if "SELECT id, engineering_value_class" in self.last_query:
+            return {"id": 1, "engineering_value_class": "PUBLICADO", "valor_estimado": Decimal("100000")}
+        return None
+
+    def fetchall(self):
+        return []
+
+
+class FakeDbConnection:
+    def __init__(self, advisory_lock_granted: bool = True):
+        self.advisory_lock_granted = advisory_lock_granted
+        self.committed = False
+        self.rolled_back = False
+        self.closed = False
+
+    def cursor(self, cursor_factory=None):
+        return FakeCursor(self.advisory_lock_granted, cursor_factory=cursor_factory)
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        self.rolled_back = True
+
+    def close(self):
+        self.closed = True
 
 
 class EngineeringCaptureRulesTest(unittest.TestCase):
@@ -129,7 +191,7 @@ class EngineeringCaptureRulesTest(unittest.TestCase):
         self.assertFalse(repo.acquire_lock())
 
 
-class RetryTest(unittest.TestCase):
+class RetryAndResilienceTest(unittest.TestCase):
     def test_retry_then_success(self):
         source = HttpJsonSource()
         response = unittest.mock.MagicMock()
@@ -139,25 +201,184 @@ class RetryTest(unittest.TestCase):
                 self.assertEqual(source.get_json("https://example.invalid", {}), {"ok": True})
         self.assertEqual(source.retries, 1)
 
-    def test_failure_isolated_by_runner_contract(self):
-        sources = ["failed", "success"]
-        results = []
-        for source in sources:
-            try:
-                if source == "failed":
-                    raise RuntimeError("offline")
-                results.append(source)
-            except RuntimeError:
-                continue
-        self.assertEqual(results, ["success"])
-
-    def test_timeout_is_classified(self):
+    def test_timeout_is_classified_as_transient(self):
         source = HttpJsonSource()
         with patch("engineering_capture.sources.urlopen", side_effect=TimeoutError()):
             with patch("engineering_capture.sources.time.sleep"):
-                with self.assertRaisesRegex(RuntimeError, "TIMEOUT"):
+                with self.assertRaises(TransientSourceError) as ctx:
                     source.get_json("https://example.invalid", {})
+                self.assertIn("TIMEOUT", str(ctx.exception))
+                self.assertEqual(ctx.exception.category, ErrorCategory.TRANSITORIO)
         self.assertEqual(source.retries, 2)
+
+    def test_rate_limit_429_retries_with_backoff(self):
+        source = HttpJsonSource()
+        fp = io.BytesIO(b"{}")
+        http_429 = HTTPError("https://example.invalid", 429, "Too Many Requests", {}, fp)
+        response = unittest.mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"data": "success"}'
+        with patch("engineering_capture.sources.urlopen", side_effect=[http_429, response]):
+            with patch("engineering_capture.sources.time.sleep") as mock_sleep:
+                res = source.get_json("https://example.invalid", {})
+                self.assertEqual(res, {"data": "success"})
+                self.assertTrue(mock_sleep.called)
+        self.assertEqual(source.retries, 1)
+
+    def test_permanent_400_does_not_retry(self):
+        source = HttpJsonSource()
+        fp = io.BytesIO(b"Bad Request")
+        http_400 = HTTPError("https://example.invalid", 400, "Bad Request", {}, fp)
+        with patch("engineering_capture.sources.urlopen", side_effect=http_400):
+            with patch("engineering_capture.sources.time.sleep") as mock_sleep:
+                with self.assertRaises(PermanentSourceError) as ctx:
+                    source.get_json("https://example.invalid", {})
+                self.assertIn("HTTP 400", str(ctx.exception))
+                self.assertEqual(ctx.exception.category, ErrorCategory.PERMANENTE)
+                self.assertFalse(mock_sleep.called)
+        self.assertEqual(source.retries, 0)
+
+
+class RunnerResilienceScenariosTest(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    @patch("engineering_capture.runner.connect")
+    @patch("engineering_capture.runner.disk_safe", return_value=(True, 20_000_000_000))
+    def test_scenario_all_sources_ok_returns_exit_0(self, mock_disk, mock_connect):
+        fake_conn = FakeDbConnection(advisory_lock_granted=True)
+        mock_connect.return_value = fake_conn
+
+        class FakePncp(PncpCivilSource):
+            def capture(self, **kwargs):
+                yield candidate(source_id="pncp-1")
+
+        class FakeObras(ObrasGovSource):
+            def capture(self, **kwargs):
+                yield candidate(source_id="obras-1")
+
+        with patch("engineering_capture.runner.SOURCES", (FakePncp, FakeObras)):
+            exit_code, report = run(
+                dry_run=True, days=1, max_pages=1, log_dir=self.temp_dir.name
+            )
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(report["status"], "SUCCESS")
+        self.assertEqual(report["human_result"], "SUCESSO_TOTAL")
+        self.assertEqual(report["metrics"]["captured_count"], 2)
+
+    @patch("engineering_capture.runner.connect")
+    @patch("engineering_capture.runner.disk_safe", return_value=(True, 20_000_000_000))
+    def test_scenario_pncp_timeout_obrasgov_ok_returns_exit_0_partial_success(self, mock_disk, mock_connect):
+        fake_conn = FakeDbConnection(advisory_lock_granted=True)
+        mock_connect.return_value = fake_conn
+
+        class FailingPncp(PncpCivilSource):
+            def capture(self, **kwargs):
+                raise TransientSourceError("pncp_civil_100k: TIMEOUT")
+
+        class WorkingObras(ObrasGovSource):
+            def capture(self, **kwargs):
+                yield candidate(source_id="obras-ok-1")
+
+        with patch("engineering_capture.runner.SOURCES", (FailingPncp, WorkingObras)):
+            exit_code, report = run(
+                dry_run=True, days=1, max_pages=1, log_dir=self.temp_dir.name
+            )
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(report["status"], "PARTIAL_SUCCESS")
+        self.assertEqual(report["human_result"], "SUCESSO_PARCIAL")
+        self.assertEqual(report["metrics"]["captured_count"], 1)
+        self.assertEqual(report["metrics"]["errors"], 1)
+
+    @patch("engineering_capture.runner.connect")
+    @patch("engineering_capture.runner.disk_safe", return_value=(True, 20_000_000_000))
+    def test_scenario_obrasgov_timeout_pncp_ok_returns_exit_0_partial_success(self, mock_disk, mock_connect):
+        fake_conn = FakeDbConnection(advisory_lock_granted=True)
+        mock_connect.return_value = fake_conn
+
+        class WorkingPncp(PncpCivilSource):
+            def capture(self, **kwargs):
+                yield candidate(source_id="pncp-ok-1")
+
+        class FailingObras(ObrasGovSource):
+            def capture(self, **kwargs):
+                raise TransientSourceError("obrasgov_100k: TIMEOUT")
+
+        with patch("engineering_capture.runner.SOURCES", (WorkingPncp, FailingObras)):
+            exit_code, report = run(
+                dry_run=True, days=1, max_pages=1, log_dir=self.temp_dir.name
+            )
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(report["status"], "PARTIAL_SUCCESS")
+        self.assertEqual(report["human_result"], "SUCESSO_PARCIAL")
+        self.assertEqual(report["metrics"]["captured_count"], 1)
+
+    @patch("engineering_capture.runner.connect")
+    @patch("engineering_capture.runner.disk_safe", return_value=(True, 20_000_000_000))
+    def test_scenario_all_sources_fail_returns_exit_1(self, mock_disk, mock_connect):
+        fake_conn = FakeDbConnection(advisory_lock_granted=True)
+        mock_connect.return_value = fake_conn
+
+        class FailingPncp(PncpCivilSource):
+            def capture(self, **kwargs):
+                raise TransientSourceError("pncp_civil_100k: TIMEOUT")
+
+        class FailingObras(ObrasGovSource):
+            def capture(self, **kwargs):
+                raise TransientSourceError("obrasgov_100k: TIMEOUT")
+
+        with patch("engineering_capture.runner.SOURCES", (FailingPncp, FailingObras)):
+            exit_code, report = run(
+                dry_run=True, days=1, max_pages=1, log_dir=self.temp_dir.name
+            )
+
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "FAILED")
+        self.assertEqual(report["human_result"], "FALHA_CRITICA")
+
+    @patch("engineering_capture.runner.connect", side_effect=Exception("FATAL: database offline"))
+    def test_scenario_db_connection_fail_returns_exit_1(self, mock_connect):
+        exit_code, report = run(
+            dry_run=True, days=1, max_pages=1, log_dir=self.temp_dir.name
+        )
+        self.assertEqual(exit_code, 1)
+        self.assertEqual(report["status"], "FAILED")
+        self.assertIn("DB_CONNECTION_FAILED", report["error"])
+
+    @patch("engineering_capture.runner.connect")
+    def test_scenario_advisory_lock_busy_returns_exit_75(self, mock_connect):
+        fake_conn = FakeDbConnection(advisory_lock_granted=False)
+        mock_connect.return_value = fake_conn
+
+        exit_code, report = run(
+            dry_run=True, days=1, max_pages=1, log_dir=self.temp_dir.name
+        )
+        self.assertEqual(exit_code, 75)
+        self.assertEqual(report["status"], "SKIPPED_LOCKED")
+
+    def test_run_summary_formatting(self):
+        summary = print_run_summary(
+            run_id="test-run-123",
+            human_result="SUCESSO_PARCIAL",
+            status_db="PARTIAL_SUCCESS",
+            sources_total=2,
+            sources_success=1,
+            sources_failed=1,
+            metrics=Metrics(captured_count=87, inserted_count=67, duplicate_count=9),
+            transient_errors=1,
+            permanent_errors=0,
+            critical_errors=0,
+            exit_code=0,
+        )
+        self.assertIn("resultado=SUCESSO_PARCIAL", summary)
+        self.assertIn("exit_code=0", summary)
+        self.assertIn("capturas=87", summary)
+        self.assertIn("inserts=67", summary)
 
 
 class SchedulingTest(unittest.TestCase):
