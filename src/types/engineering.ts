@@ -1,6 +1,6 @@
 export type WorkStatus = 'Em andamento' | 'Prevista' | 'Concluída' | 'Paralisada';
 export type WorkPhase = 'Projeto' | 'Licenciamento' | 'Mobilização' | 'Execução' | 'Entrega';
-export type Sector = 'Rodovias' | 'Saneamento' | 'Energia' | 'Mobilidade' | 'Hospitalar' | 'Educação' | 'Habitação' | 'Industrial' | 'Petróleo e Gás';
+export type Sector = 'Infraestrutura' | 'Edificações' | 'Rodovias' | 'Saneamento' | 'Energia' | 'Mobilidade' | 'Hospitalar' | 'Educação' | 'Habitação' | 'Industrial' | 'Petróleo e Gás' | 'Logística' | 'Portuário' | 'Mineração' | 'Tecnologia' | 'Agroindustrial' | 'Outros';
 export type OpportunityStage = 'Identificada' | 'Qualificação' | 'Proposta' | 'Negociação';
 
 export type Classification = 'CONFIRMADO' | 'PROVÁVEL' | 'POTENCIAL';
@@ -37,6 +37,8 @@ export interface EngineeringWork {
   status: WorkStatus;
   phase: WorkPhase;
   sector: Sector;
+  engineeringSegment?: 'CIVIL' | 'INDUSTRIAL';
+  undertakingType?: string;
   investment?: number;
   investmentHomologated?: boolean;
   progress: number;
@@ -227,7 +229,7 @@ export interface EngineeringDistribution { label:string;value:number }
 export interface EngineeringTerritory { municipality:string;uf:string;worksCount:number;investmentTotal?:number;investmentUnavailableCount:number;companyCount:number;opportunityCount:number;updatedAt?:string }
 export interface EngineeringOpportunityMetrics { opportunitiesTotal:number;opportunitiesActiveTotal:number;matchesTotal:number;opportunitiesLinked:number;opportunitiesActive:number;matchesLinked:number;worksWithOpportunity:number;worksWithoutOpportunity:number;activeRule:string }
 export interface EngineeringAggregates { worksTotal:number; investmentTotal?:number; investmentRecordsCount:number; investmentMissingCount:number; investmentUnhomologatedCount:number; investmentStatus:'complete'|'partial'|'unavailable'; financialCoveragePct:number;municipalityCount:number; companyCount:number; missingMunicipalityCount:number;missingCompanyCount:number;statusCounts:EngineeringDistribution[];phaseCounts:EngineeringDistribution[];territories:EngineeringTerritory[];opportunities:EngineeringOpportunityMetrics;lastUpdatedAt?:string }
-export interface EngineeringFilters { search?:string;status?:string;phase?:string;sector?:string;priority?:string;capexClass?:string;source?:string;municipality?:string;uf?:string;company?:string;investmentMin?:number;investmentMax?:number;periodStart?:string;periodEnd?:string;hasSupplier?:boolean;hasDecisionMaker?:boolean;hasOpportunity?:boolean;hasInputs?:boolean;hasSupplyChain?:boolean;capexHomologado?:boolean;sort?:string }
+export interface EngineeringFilters { search?:string;status?:string;phase?:string;sector?:string;engineeringSegment?:'CIVIL'|'INDUSTRIAL';undertakingType?:string;priority?:string;capexClass?:string;source?:string;municipality?:string;uf?:string;company?:string;investmentMin?:number;investmentMax?:number;periodStart?:string;periodEnd?:string;hasSupplier?:boolean;hasDecisionMaker?:boolean;hasOpportunity?:boolean;hasInputs?:boolean;hasSupplyChain?:boolean;capexHomologado?:boolean;sort?:string }
 export interface EngineeringDataset {
   works: EngineeringWork[];
   companies: EngineeringCompany[];

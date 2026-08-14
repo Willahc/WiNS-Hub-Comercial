@@ -6,7 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
 export const httpClient: AxiosInstance = axios.create({
   baseURL: API_URL,
-  timeout: 10000, // 10 seconds timeout
+  timeout: 25000, // 25 seconds timeout
   headers: {
     'Content-Type': 'application/json'
   }

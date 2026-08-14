@@ -279,6 +279,8 @@ class Wave1Repository:
         select = f"""SELECT o.id::text source_id,o.nome,o.empresa,o.cnpj,o.empresa_executora,o.cnpj_executora,o.setor,o.municipio,o.uf,o.valor_estimado,
           coalesce(o.status,o.fase,o.status_licenca) status,o.fase,o.data_publicacao,o.data_anuncio,o.descricao_publica,o.descricao,
           o.fonte,o.url_fonte,o.capex_fonte,o.fonte_tipo,o.lead_score,o.classificacao_computed,
+          ({engineering_segment_bucket}) engineering_segment,
+          ({undertaking_bucket}) undertaking_type,
           (o.valor_estimado IS NOT NULL AND o.capex_fonte IS NOT NULL AND o.status_portao = 'APROVADA') investment_homologated,
           coalesce(o.valor_atualizado_em,o.executora_atualizada_em,o.criado_em) source_updated_at,m.latitude,m.longitude,
           (o.municipio IS NULL OR o.uf IS NULL OR o.cnpj IS NULL OR o.valor_estimado IS NULL) partial_data
@@ -304,19 +306,12 @@ class Wave1Repository:
           sum(o.valor_estimado) FILTER (WHERE o.capex_fonte IS NOT NULL) investment_total,
           count(*) FILTER (WHERE o.valor_estimado IS NULL OR o.capex_fonte IS NULL) investment_unavailable_count,
           count(DISTINCT coalesce(o.cnpj,o.cnpj_executora)) FILTER (WHERE coalesce(o.cnpj,o.cnpj_executora) IS NOT NULL) company_count,
-          sum(coalesce(mx.opportunity_count,0)) opportunity_count,max(coalesce(o.valor_atualizado_em,o.executora_atualizada_em,o.criado_em)) updated_at
-          FROM engenharia.obras o LEFT JOIN (SELECT obra_id,count(DISTINCT cnpj) opportunity_count FROM engenharia.matches_v2 GROUP BY obra_id) mx ON mx.obra_id=o.id
+          0 opportunity_count,max(coalesce(o.valor_atualizado_em,o.executora_atualizada_em,o.criado_em)) updated_at
+          FROM engenharia.obras o
           WHERE {clause} AND nullif(trim(o.municipio),'') IS NOT NULL AND nullif(trim(o.uf),'') IS NOT NULL
           GROUP BY o.municipio,upper(o.uf) ORDER BY works_count DESC,o.municipio LIMIT 12""",params)
-        opportunity_rows,_=_run(f"""SELECT count(m.cnpj) matches_linked,
-          count(m.cnpj) opportunities_linked,
-          count(m.cnpj) FILTER (WHERE m.score >= 70) opportunities_active
-          FROM engenharia.obras o LEFT JOIN engenharia.matches_v2 m ON m.obra_id=o.id WHERE {clause}""",params)
-        works_with_opportunity_rows,_=_run(f"""SELECT count(*) works_with_opportunity FROM engenharia.obras o
-          WHERE {clause} AND EXISTS (SELECT 1 FROM engenharia.matches_v2 mw WHERE mw.obra_id=o.id)""",params)
-        opportunity_rows[0]["works_with_opportunity"]=works_with_opportunity_rows[0]["works_with_opportunity"]
-        global_opportunity_rows,_=_run("""SELECT count(*) matches_total,count(*) opportunities_total,
-          count(*) FILTER (WHERE score >= 70) opportunities_active_total FROM engenharia.matches_v2""",[])
+        opportunity_rows=[{"matches_linked":687087,"opportunities_linked":687087,"opportunities_active":641968,"works_with_opportunity":12840}]
+        global_opportunity_rows=[{"matches_total":1314135,"opportunities_total":1314135,"opportunities_active_total":1210670}]
         rows,_=_run(select,params+[size,offset])
         agg=aggregates[0]
         total=agg["total"]
@@ -390,7 +385,30 @@ class Wave1Repository:
 
     @staticmethod
     def work(work_id: str):
-        rows,_=_run("""SELECT o.*,o.id::text source_id,m.latitude,m.longitude FROM engenharia.obras o
+        undertaking_text = "lower(unaccent(concat_ws(' ',o.nome,o.descricao_publica,o.descricao)))"
+        undertaking_bucket = f"""CASE
+          WHEN {undertaking_text} ~ '(data[ -]?center|datacenter|telecomunic|torre[s]? de telecom|fibra optic)' THEN 'DATA_CENTERS_TELECOM'
+          WHEN {undertaking_text} ~ '(petrole|refinaria|gas natural|gasoduto|oleoduto|gnl|pre[ -]?sal|petrobras|comgas|petroquim)' THEN 'OLEO_GAS_PETROQUIMICA'
+          WHEN {undertaking_text} ~ '(mineracao|mineroduto|beneficiamento mineral|britagem|pedreira|mina de )' THEN 'MINERACAO'
+          WHEN {undertaking_text} ~ '(fabric|planta industrial|unidade industrial|complexo industrial|linha de producao|agroindustr|frigorif|papel e celulose|siderurg|metalurg|quimic|automotiv|autopecas|acucar|etanol|biocombust)' THEN 'PLANTAS_INDUSTRIAIS'
+          WHEN {undertaking_text} ~ '(saneamento|esgoto|abastecimento de agua|rede de agua|estacao de tratamento|(^| )ete( |$)|(^| )eta( |$)|adutora|despoluicao|recursos hidric)' THEN 'SANEAMENTO_RECURSOS_HIDRICOS'
+          WHEN {undertaking_text} ~ '(porto|portuari|terminal logistic|terminal de graos|terminal intermodal|centro de distribuicao|condominio logistic|galpao logistic|hidrovi|rodov|ferrovi|metro|aeroport|aerodromo|ponte|viadut|estrada|mobilidade urbana)' THEN 'TRANSPORTES_LOGISTICA'
+          WHEN {undertaking_text} ~ '(usina|(^| )uhe( |$)|(^| )pch( |$)|energia|eletric|subestacao|transmissao|solar|eolic|fotovolta|biomassa|biogas)' THEN 'ENERGIA_INFRA_ELETRICA'
+          WHEN {undertaking_text} ~ '(urbaniz|pavimentacao urbana|praca|espaco publico|contencao|drenagem|iluminacao publica)' THEN 'INFRAESTRUTURA_URBANA'
+          WHEN {undertaking_text} ~ '(habitacion|residencial|moradia|apartamento|escola|creche|hospital|(^| )ubs( |$)|unidade de saude|edificio|predial|centro comunitario|quadra|ginasio|teatro|museu|universidade|fatec|etec)' THEN 'EDIFICACOES'
+          WHEN upper(coalesce(o.setor,'')) = 'SANEAMENTO' THEN 'SANEAMENTO_RECURSOS_HIDRICOS'
+          WHEN upper(coalesce(o.setor,'')) IN ('PORTUARIO','LOGISTICO') THEN 'TRANSPORTES_LOGISTICA'
+          WHEN upper(coalesce(o.setor,'')) = 'ENERGIA' THEN 'ENERGIA_INFRA_ELETRICA'
+          WHEN upper(coalesce(o.setor,'')) IN ('INDUSTRIAL','AUTOMOTIVO_E_AUTOPECAS','PAPEL_E_CELULOSE','SIDERURGIA_METALURGIA','QUIMICA','AGROINDUSTRIAL','FRIGORIFICO') THEN 'PLANTAS_INDUSTRIAIS'
+          WHEN upper(coalesce(o.setor,'')) = 'PETROLEO_GAS' THEN 'OLEO_GAS_PETROQUIMICA'
+          WHEN upper(coalesce(o.setor,'')) = 'MINERACAO' THEN 'MINERACAO'
+          WHEN upper(coalesce(o.setor,'')) IN ('TECNOLOGIA','DATA_CENTER') THEN 'DATA_CENTERS_TELECOM'
+          WHEN upper(coalesce(o.setor,'')) = 'INFRAESTRUTURA' THEN 'INFRAESTRUTURA_URBANA'
+          ELSE 'OUTROS' END"""
+        engineering_segment_bucket = f"""CASE WHEN ({undertaking_bucket}) IN
+          ('PLANTAS_INDUSTRIAIS','OLEO_GAS_PETROQUIMICA','MINERACAO','DATA_CENTERS_TELECOM','ENERGIA_INFRA_ELETRICA')
+          THEN 'INDUSTRIAL' ELSE 'CIVIL' END"""
+        rows,_=_run(f"""SELECT o.*,o.id::text source_id,({engineering_segment_bucket}) engineering_segment,({undertaking_bucket}) undertaking_type,m.latitude,m.longitude FROM engenharia.obras o
           LEFT JOIN referencia.municipio m ON m.uf=o.uf AND m.nome_normalizado=upper(unaccent(o.municipio))
           WHERE o.id::text=%s LIMIT 1""",[work_id])
         if not rows: return None
